@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>06 · 为什么 Claude 会变笨 | Claude Code 实践应用</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .gradient-bg { background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%); }
+  .card { background: rgba(255, 255, 255, 0.04); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.08); transition: all 0.2s; }
+  .card:hover { background: rgba(255, 255, 255, 0.06); border-color: rgba(99, 102, 241, 0.3); }
+  pre { background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(99, 102, 241, 0.15); border-radius: 8px; padding: 16px; overflow-x: auto; font-size: 13px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+  code.inline { background: rgba(99, 102, 241, 0.15); color: #c7d2fe; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+  .pill { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 500; }
+  .pill-blue   { background: rgba(59, 130, 246, 0.15); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.3); }
+  .pill-purple { background: rgba(139, 92, 246, 0.15); color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.3); }
+  .pill-green  { background: rgba(34, 197, 94, 0.15); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.3); }
+  .pill-amber  { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.3); }
+  .pill-red    { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); }
+  .quote-block { border-left: 3px solid #6366f1; background: rgba(99, 102, 241, 0.05); padding: 12px 16px; border-radius: 0 8px 8px 0; }
+  .reason-card { background: rgba(239, 68, 68, 0.04); border: 1px solid rgba(239, 68, 68, 0.18); border-radius: 12px; padding: 16px; }
+  .fix-card { background: rgba(34, 197, 94, 0.04); border: 1px solid rgba(34, 197, 94, 0.18); border-radius: 12px; padding: 16px; }
+  .bar { height: 8px; border-radius: 999px; background: rgba(255,255,255,0.06); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; }
+  .table-row { border-bottom: 1px solid rgba(255,255,255,0.06); }
+</style>
+</head>
+<body class="gradient-bg text-slate-100 min-h-screen">
+
+<nav class="max-w-5xl mx-auto px-6 pt-6">
+  <a href="index.html" class="text-slate-400 hover:text-indigo-300 text-sm">← 返回目录</a>
+</nav>
+
+<section class="max-w-5xl mx-auto px-6 pt-10 pb-12">
+  <span class="pill pill-purple">进阶扩展篇 · #05</span>
+  <h1 class="text-4xl md:text-5xl font-bold mt-5 mb-5 bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent leading-tight">为什么 Claude 会突然变笨</h1>
+  <p class="text-lg text-slate-400 max-w-3xl">用了几小时后它开始话不在点上、忘记约定、重复问同一件事——不是模型变菜了，是上下文出了问题。这一篇讲<strong class="text-slate-200">为什么</strong>，以及<strong class="text-slate-200">怎么治</strong>。</p>
+</section>
+
+<main class="max-w-5xl mx-auto px-6 pb-12 space-y-6">
+
+  <!-- 一、现象 -->
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">一、你一定遇到过的现象</h2>
+    <p class="text-slate-300 leading-relaxed mb-3">同一个会话开了两小时之后，原本好用的 Claude 开始：</p>
+    <ul class="text-slate-300 space-y-2 leading-relaxed list-disc list-inside mb-4">
+      <li>问你"那个文件叫什么来着"，又违反你早就告诉过它的约定——开头讲的它都忘了</li>
+      <li>同一个 bug 来回兜圈，每次方案大同小异</li>
+      <li>产出明显变啰嗦、注释爆炸、写到一半跑偏</li>
+    </ul>
+    <div class="quote-block text-slate-300">
+      <strong class="text-amber-300">关键判断：</strong>这不是模型能力下降，是<strong>它能"看见"的上下文</strong>出问题了。理解这一点，下面的对治措施才有意义。
+    </div>
+  </section>
+
+  <!-- 二、三个真实原因 -->
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">二、三个真实原因</h2>
+    <div class="grid md:grid-cols-3 gap-4">
+
+      <div class="reason-card">
+        <div class="text-rose-300 font-semibold mb-2">① 注意力被稀释</div>
+        <p class="text-sm text-slate-300 leading-relaxed">上下文不是"装满了就停"，而是<strong>越长，每个 token 的注意力权重越低</strong>。100k tokens 之后，开头那条"不要用 mock"在它眼里几乎和一句普通注释一样轻。</p>
+      </div>
+
+      <div class="reason-card">
+        <div class="text-rose-300 font-semibold mb-2">② 工具结果是隐形大头</div>
+        <p class="text-sm text-slate-300 leading-relaxed">一次 <code class="inline">ls -R</code>、一段构建日志、一份大文件 Read，几千 tokens 就没了。你看不见——但它都在上下文里占着位置、抢着注意力。</p>
+      </div>
+
+      <div class="reason-card">
+        <div class="text-rose-300 font-semibold mb-2">③ /compact 是有损压缩</div>
+        <p class="text-sm text-slate-300 leading-relaxed"><code class="inline">/compact</code> 之后看起来"轻装上阵"，但摘要是模型<strong>自己写的</strong>，会重构、会美化、会漏细节。压完它会"自信地记错"。</p>
+      </div>
+
+    </div>
+
+    <p class="text-slate-400 text-sm mt-4">这三件事叠加在一起，就是"变笨"的物理基础。它不是 bug，是当前 LLM 架构的天然代价。</p>
+  </section>
+
+  <!-- 三、/context 自检 -->
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">三、第一步：养成看 <code class="inline">/context</code> 的习惯</h2>
+    <p class="text-slate-300 leading-relaxed mb-4">大多数人不知道上下文还剩多少，等到模型已经发癫才反应过来。<code class="inline">/context</code> 命令会告诉你当前会话占用了多少 token、占比多少。</p>
+
+    <div class="space-y-3 mb-4">
+      <div>
+        <div class="flex justify-between text-sm mb-1"><span class="text-emerald-300">健康区 · 0–50%</span><span class="text-slate-500">继续干活</span></div>
+        <div class="bar"><div class="bar-fill" style="width:50%;background:linear-gradient(90deg,#10b981,#34d399);"></div></div>
+      </div>
+      <div>
+        <div class="flex justify-between text-sm mb-1"><span class="text-amber-300">注意区 · 50–75%</span><span class="text-slate-500">考虑收口、派 subagent</span></div>
+        <div class="bar"><div class="bar-fill" style="width:75%;background:linear-gradient(90deg,#10b981,#fbbf24);"></div></div>
+      </div>
+      <div>
+        <div class="flex justify-between text-sm mb-1"><span class="text-rose-300">危险区 · 75% 以上</span><span class="text-slate-500">主动 /compact 或开新会话</span></div>
+        <div class="bar"><div class="bar-fill" style="width:90%;background:linear-gradient(90deg,#fbbf24,#ef4444);"></div></div>
+      </div>
+    </div>
+
+    <p class="text-slate-400 text-sm"><strong class="text-amber-300">原则：</strong>不要等 Claude 自动 compact——那时候你已经损失了一段质量。<strong>主动</strong>在任务边界 compact，它压的是干净的、可以总结的内容，损失最小。</p>
+  </section>
+
+  <!-- 四、对治三件套 -->
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">四、对治三件套（按成本递增）</h2>
+    <p class="text-slate-300 leading-relaxed mb-5">同一个问题，可以从最便宜的"习惯"做起，一路升级到最有杠杆的"沉淀"。</p>
+
+    <div class="space-y-4">
+
+      <div class="fix-card">
+        <div class="flex items-start justify-between mb-2">
+          <div class="text-emerald-300 font-semibold">① 省 — 习惯层</div>
+          <span class="pill pill-green">零成本</span>
+        </div>
+        <p class="text-sm text-slate-300 leading-relaxed mb-2">用好 <code class="inline">/context</code> 和 <code class="inline">/compact</code>，搭配"一个会话只干一类事"。</p>
+        <ul class="text-sm text-slate-400 space-y-1 list-disc list-inside">
+          <li>每个任务边界看一眼 <code class="inline">/context</code></li>
+          <li>主题切换时直接开新会话，不要在同一窗口里"顺便再做点别的"</li>
+          <li>大文件 Read 之后用一句话总结一下重点，再继续 —— 等于给未来的自己留下"小 compact"</li>
+        </ul>
+      </div>
+
+      <div class="fix-card">
+        <div class="flex items-start justify-between mb-2">
+          <div class="text-emerald-300 font-semibold">② 隔离 — Subagent</div>
+          <span class="pill pill-amber">中成本</span>
+        </div>
+        <p class="text-sm text-slate-300 leading-relaxed">把探索 / 搜索 / 大段读文件的脏活派给 subagent，它在自己的上下文里干完，<strong>只把结论返回主对话</strong>。subagent 不是"二号 Claude"，是<strong class="text-emerald-300">上下文防火墙</strong>。详见 <a href="subagent-share.html" class="text-indigo-300 underline">第 07 章</a>。</p>
+      </div>
+
+      <div class="fix-card">
+        <div class="flex items-start justify-between mb-2">
+          <div class="text-emerald-300 font-semibold">③ 沉淀 — 外化到磁盘</div>
+          <span class="pill pill-purple">高成本 · 但复利</span>
+        </div>
+        <p class="text-sm text-slate-300 leading-relaxed">让 Claude 不用每次会话都"从零理解你的项目"——把约束、约定、设计写进 <code class="inline">CLAUDE.md</code> / <code class="inline">docs/</code> / skill。这三件事做扎实之后，<strong>每次新会话的 Claude 都是一个已经看过项目的资深同事</strong>。详见 <a href="claude-md-memory.html" class="text-indigo-300 underline">第 04 章</a>。</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- 五、最有杠杆的一招 -->
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">五、最有杠杆的一招：从"维护代码"转向"维护文档"</h2>
+    <div class="quote-block text-slate-200 mb-4">
+      <strong class="text-indigo-300">代码回答"做了什么"，文档回答"为什么这么做、有什么约束、下一步要去哪"。</strong><br/>
+      前者 AI 自己能从代码里读出来——后者读不出来。这才是人该维护的部分。
+    </div>
+
+    <p class="text-slate-300 leading-relaxed mb-3">
+      用 watch-expo 的两份具体 docs 举例：
+    </p>
+    <ul class="text-slate-300 space-y-2 text-sm leading-relaxed list-disc list-inside mb-4">
+      <li><code class="inline">docs/更新方案设计.md</code> 写的是<strong>为什么</strong>选"整包 APK + OSS + RTM 触发 + 静默安装"而不是 Expo OTA——OTA 在自定义安卓上跑不动、需要原生权限。代码只展示了下载和安装流程本身。</li>
+      <li><code class="inline">docs/版本号对比规则.md</code> 写的是<strong>为什么</strong>"minor 差异强制升级，patch 差异提示升级"——是因为前后端契约对齐 + 灰度策略。代码里只是一个 <code class="inline">compareVersion()</code> 函数。</li>
+    </ul>
+
+    <p class="text-slate-300 leading-relaxed">
+      <strong class="text-amber-300">现场案例：</strong>watch-expo 项目维护了 10 份 <code class="inline">docs/*.md</code>，新会话的 Claude 用 30 秒读完就能进入状态，<strong>而不是花 3 万 tokens 在代码里探索"为什么这么做"</strong>。文档腐化时还有 <a href="custom-subagent-case.html" class="text-indigo-300 underline">自定义 skill</a> 主动检查。
+    </p>
+  </section>
+
+  <!-- 六、每天就这几条 -->
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">六、实操清单（每天就这几条）</h2>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-slate-400 text-left">
+            <th class="pb-3 pr-4 font-medium">时机</th>
+            <th class="pb-3 pr-4 font-medium">动作</th>
+            <th class="pb-3 font-medium">为什么</th>
+          </tr>
+        </thead>
+        <tbody class="text-slate-300">
+          <tr class="table-row">
+            <td class="py-3 pr-4">开新任务前</td>
+            <td class="py-3 pr-4">看一眼是不是该开新会话</td>
+            <td class="py-3 text-slate-400">不要让 A 任务的上下文污染 B 任务</td>
+          </tr>
+          <tr class="table-row">
+            <td class="py-3 pr-4">需要"调研 / 搜索 / 跨文件读"</td>
+            <td class="py-3 pr-4">用 subagent，不要在主对话里读</td>
+            <td class="py-3 text-slate-400">脏数据隔离在子上下文</td>
+          </tr>
+          <tr class="table-row">
+            <td class="py-3 pr-4">每个里程碑</td>
+            <td class="py-3 pr-4"><code class="inline">/context</code> 看一眼占用</td>
+            <td class="py-3 text-slate-400">心里要有一个仪表盘</td>
+          </tr>
+          <tr class="table-row">
+            <td class="py-3 pr-4">超过 70%</td>
+            <td class="py-3 pr-4">主动 <code class="inline">/compact</code> 或开新会话</td>
+            <td class="py-3 text-slate-400">在干净状态下压缩，损失最小</td>
+          </tr>
+          <tr class="table-row">
+            <td class="py-3 pr-4">遇到重复解释同一件事</td>
+            <td class="py-3 pr-4">写进 <code class="inline">CLAUDE.md</code> 或 <code class="inline">docs/</code></td>
+            <td class="py-3 text-slate-400">下次会话不用再说一遍</td>
+          </tr>
+          <tr>
+            <td class="py-3 pr-4">提交前</td>
+            <td class="py-3 pr-4">问一句"文档还跟代码对得上吗"</td>
+            <td class="py-3 text-slate-400">不要让文档腐化拖垮未来的 AI 协作</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 七、一句话总结 -->
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">七、一句话总结</h2>
+    <div class="quote-block text-slate-200 text-lg leading-relaxed">
+      Claude 不会突然变笨——是你给它的<strong class="text-indigo-300">上下文</strong>突然变差了。<br/>
+      <span class="text-slate-400 text-base">能管上下文，就能持续拿到第一小时那种产出质量。</span>
+    </div>
+  </section>
+
+</main>
+
+<footer class="max-w-5xl mx-auto px-6 pb-16 border-t border-white/5 pt-8 mt-8">
+  <div class="flex justify-between items-center text-sm">
+    <a href="claude-md-memory.html" class="text-slate-400 hover:text-indigo-300">← 上一篇：04 · CLAUDE.md 与项目记忆</a>
+    <a href="mcp-server.html" class="text-slate-400 hover:text-indigo-300">下一篇：06 · MCP Server 集成 →</a>
+  </div>
+</footer>
+
+</body>
+</html>

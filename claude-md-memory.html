@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>03 · CLAUDE.md 与项目记忆 | Claude Code 实践应用</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .gradient-bg { background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%); }
+  .card { background: rgba(255, 255, 255, 0.04); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.08); transition: all 0.2s; }
+  .card:hover { background: rgba(255, 255, 255, 0.06); border-color: rgba(99, 102, 241, 0.3); }
+  .card-key { border-color: rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.03); }
+  pre { background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(99, 102, 241, 0.15); border-radius: 8px; padding: 16px; overflow-x: auto; font-size: 13px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+  code.inline { background: rgba(99, 102, 241, 0.15); color: #c7d2fe; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+  .pill { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 500; }
+  .pill-blue   { background: rgba(59, 130, 246, 0.15); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.3); }
+  .pill-purple { background: rgba(139, 92, 246, 0.15); color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.3); }
+  .pill-green  { background: rgba(34, 197, 94, 0.15); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.3); }
+  .pill-amber  { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.3); }
+  .pill-red    { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); }
+  .quote-block { border-left: 3px solid #6366f1; background: rgba(99, 102, 241, 0.05); padding: 12px 16px; border-radius: 0 8px 8px 0; }
+  .key-block { border-left: 3px solid #f59e0b; background: rgba(245, 158, 11, 0.06); padding: 12px 16px; border-radius: 0 8px 8px 0; }
+  .layer-card { background: rgba(99, 102, 241, 0.06); border: 1px solid rgba(99, 102, 241, 0.2); border-radius: 12px; padding: 18px; }
+  .mem-card { background: rgba(139, 92, 246, 0.06); border: 1px solid rgba(139, 92, 246, 0.25); border-radius: 12px; padding: 16px; }
+</style>
+</head>
+<body class="gradient-bg text-slate-100 min-h-screen">
+
+<nav class="max-w-5xl mx-auto px-6 pt-6">
+  <a href="index.html" class="text-slate-400 hover:text-indigo-300 text-sm">← 返回目录</a>
+</nav>
+
+<section class="max-w-5xl mx-auto px-6 pt-10 pb-12">
+  <div class="flex items-center gap-3 mb-3 flex-wrap">
+    <span class="pill pill-purple">进阶扩展篇 · #04</span>
+    <span class="pill pill-amber">★ 全场重点</span>
+  </div>
+  <h1 class="text-4xl md:text-5xl font-bold mt-5 mb-5 bg-gradient-to-r from-amber-300 via-purple-400 to-pink-400 bg-clip-text text-transparent leading-tight">CLAUDE.md 与项目记忆</h1>
+  <p class="text-lg text-slate-400 max-w-3xl">让 Claude 真正"懂你的项目"——这是团队落地 Claude Code 投入产出比最高的一件事。</p>
+</section>
+
+<main class="max-w-5xl mx-auto px-6 pb-12 space-y-6">
+
+  <section class="card card-key rounded-2xl p-8">
+    <div class="flex items-center gap-3 mb-4">
+      <span class="pill pill-amber">★ 为什么是重点</span>
+    </div>
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">一、所有团队都在踩的三个坑</h2>
+    <div class="space-y-3">
+      <div class="key-block"><strong class="text-amber-300">坑 1 · 每次都从头解释项目</strong><br/><span class="text-slate-300 text-sm">新成员入职两周搞不清架构；Claude 每次启动都要重新讲一遍技术栈、规范、避坑点</span></div>
+      <div class="key-block"><strong class="text-amber-300">坑 2 · 团队约定靠口口相传</strong><br/><span class="text-slate-300 text-sm">"提交前要跑 lint""那个接口 token 30 分钟过期"——只在老员工脑子里，新人和 AI 都不知道</span></div>
+      <div class="key-block"><strong class="text-amber-300">坑 3 · 同样的坑被踩多次</strong><br/><span class="text-slate-300 text-sm">事故复盘开完会，没沉淀；半年后换个人换个 Claude 会话，再踩一遍</span></div>
+    </div>
+    <div class="quote-block mt-5 text-slate-200">
+      三个坑的共同解法是同一件事：<strong>把项目的"人脑共识"写到 Claude 每次会话都能读到的位置</strong>。这个位置就是 <code class="inline">CLAUDE.md</code>。
+    </div>
+  </section>
+
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">二、CLAUDE.md 是什么</h2>
+    <ul class="text-slate-300 space-y-2 leading-relaxed list-disc list-inside">
+      <li>一个普通的 markdown 文件，放在项目根目录</li>
+      <li>Claude Code 启动时 <span class="pill pill-green">自动加载</span> 进上下文，每次会话都有</li>
+      <li>写啥都行：项目结构、技术栈、命令、约定、avoid 列表、术语表</li>
+      <li>不是"配置文件"，是给 Claude 看的"开发者手册"，所以用自然语言</li>
+    </ul>
+    <div class="quote-block mt-4 text-slate-300 text-sm">
+      <strong class="text-indigo-300">最快入门：</strong>在项目里跑 <code class="inline">/init</code>，Claude 会扫一遍代码自动生成第一版 CLAUDE.md。再人工 review 修正。
+    </div>
+  </section>
+
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">三、三个层级</h2>
+    <p class="text-slate-400 text-sm mb-5">从个人到团队到任务，三层叠加生效。</p>
+    <div class="grid md:grid-cols-3 gap-4">
+      <div class="layer-card">
+        <div class="text-indigo-300 font-semibold mb-2">① 用户级</div>
+        <code class="inline text-xs">~/.claude/CLAUDE.md</code>
+        <p class="text-sm text-slate-300 leading-relaxed mt-3">个人偏好、跨项目通用习惯。例如"提交信息用中文""不要写表情符号"</p>
+      </div>
+      <div class="layer-card">
+        <div class="text-purple-300 font-semibold mb-2">② 项目级</div>
+        <code class="inline text-xs">&lt;repo&gt;/CLAUDE.md</code>
+        <p class="text-sm text-slate-300 leading-relaxed mt-3">团队共享，随 git 版本控制。所有协作者 + Claude 都看这份</p>
+      </div>
+      <div class="layer-card">
+        <div class="text-pink-300 font-semibold mb-2">③ 目录级</div>
+        <code class="inline text-xs">&lt;subdir&gt;/CLAUDE.md</code>
+        <p class="text-sm text-slate-300 leading-relaxed mt-3">放在子目录，只对该目录内的任务生效。适合 monorepo 子包</p>
+      </div>
+    </div>
+    <p class="text-slate-400 text-sm mt-4">加载顺序：① → ② → ③，后者覆盖前者。</p>
+  </section>
+
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">四、一份好的 CLAUDE.md 长什么样</h2>
+    <p class="text-slate-300 text-sm mb-4">直接看 watch-expo 项目里在用的这份（节选）：</p>
+    <pre>## 1. 项目定位
+
+- 这是一个基于 Expo Router 的 React Native 手表项目，不是通用移动端模板。
+- 生产运行环境只有一个：定制安卓系统的手表硬件。不考虑 iOS、不考虑通用 Android 手机、不考虑 Web。
+- 在生产目标设备上 LauncherBridge、系统签名、INSTALL_PACKAGES、定制触摸禁用等能力必然可用，可以放心依赖。
+- 非生产环境（模拟器、Expo Go、iOS 调试）只用于开发联调，这些能力不可用时应静默降级、不影响 UI 主流程。
+
+## 6. 原生与平台边界
+
+- 调用 LauncherBridge 前先用 isLauncherBridgeAvailable() 判断
+- 非 Android 环境下静默跳过 native 调用 + log，不要弹窗、不要 throw
+- 不要直接手改 android/ 下由脚本生成或注入的内容，优先改 scripts/setup-*.js
+
+## 7. 自更新与发版
+
+- 当前更新策略是"整包 APK 更新 + OSS 托管 + RTM/接口触发 + 静默安装"，不是 Expo OTA
+- 涉及版本号、包名、安装流程、更新消息格式的改动，默认视为高风险改动
+
+## 9. 明确禁止事项
+
+- 不要在拿不到真实 IMEI 时写死伪造设备标识并当成真实值上报后端
+- 不要因为图省事，把只有 Android 可用的能力直接写进跨平台公共路径而不做降级处理
+- 不要绕开统一请求层重复实现鉴权、错误提示、公共请求头
+- 不要把大型业务逻辑直接堆进页面文件
+- 不要默认 README 存在；如需项目说明，请更新 docs/</pre>
+
+    <div class="quote-block mt-5 text-slate-300 text-sm">
+      <strong class="text-indigo-300">观察这几段在教 Claude 什么：</strong>
+      <ul class="mt-2 space-y-1 list-disc list-inside">
+        <li><strong>§1 项目定位</strong>——告诉 Claude 不用为 iOS / 通用 Android 设计回退，避免它出"为了健壮性而过度抽象"的方案</li>
+        <li><strong>§6 原生边界</strong>——把"哪些调用要先判断、哪些是脚本生成不能手改"这种隐性约束摆明，否则 Claude 会越界改 android/ 目录</li>
+        <li><strong>§9 禁止事项</strong>——这一节是<strong>团队事故复盘的沉淀</strong>，过去半年踩过的坑全在这里，每次新会话都能看到</li>
+      </ul>
+    </div>
+
+    <div class="quote-block mt-4 text-slate-300 text-sm">
+      <strong class="text-amber-300">心法：</strong>好的 CLAUDE.md 不超过 200 行。<strong>"为什么"和"避免做什么"比"是什么"更值钱</strong>——是什么 Claude 能从代码里读出来，"为什么"和"避坑"它读不出来。
+    </div>
+  </section>
+
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">五、auto memory 机制：四类记忆</h2>
+    <p class="text-slate-300 leading-relaxed mb-4">除了 CLAUDE.md，Claude Code 还有一套自动记忆系统，存在 <code class="inline">.claude/projects/.../memory/</code> 下。Claude 会主动写入并按需调取。</p>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="mem-card">
+        <div class="text-purple-300 font-semibold mb-1">👤 user 用户记忆</div>
+        <p class="text-sm text-slate-300">用户角色、偏好、专业背景。例如"用户是 10 年 Go 资深、新接触 React"</p>
+      </div>
+      <div class="mem-card">
+        <div class="text-purple-300 font-semibold mb-1">💬 feedback 反馈记忆</div>
+        <p class="text-sm text-slate-300">用户的纠错与肯定。例如"不要在每次响应末尾写 summary"</p>
+      </div>
+      <div class="mem-card">
+        <div class="text-purple-300 font-semibold mb-1">📋 project 项目状态</div>
+        <p class="text-sm text-slate-300">正在进行的工作、决策、deadline。例如"2026-03-05 后进入合并冻结"</p>
+      </div>
+      <div class="mem-card">
+        <div class="text-purple-300 font-semibold mb-1">🔗 reference 外部引用</div>
+        <p class="text-sm text-slate-300">外部资源指针。例如"pipeline 故障看 Linear 项目 INGEST"</p>
+      </div>
+    </div>
+    <div class="quote-block mt-4 text-slate-300 text-sm">
+      <strong class="text-amber-300">团队建议：</strong>memory 默认是<strong>个人本地</strong>的。重要的、应该共享的反馈，应该<strong>同步进项目级 CLAUDE.md</strong>，避免知识沉淀在某个人电脑里。
+    </div>
+  </section>
+
+  <section class="card card-key rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">六、团队落地最佳实践</h2>
+    <ul class="text-slate-300 space-y-2.5 leading-relaxed">
+      <li>✅ <strong>CLAUDE.md 进 git</strong>：所有改动走 PR，像审 schema 一样审它</li>
+      <li>✅ <strong>变化即同步</strong>：每次大决策（新约定、架构调整、踩坑复盘）顺手更新 CLAUDE.md</li>
+      <li>✅ <strong>新人入职先读</strong>：把 CLAUDE.md 作为 onboarding 文档第一站</li>
+      <li>✅ <strong>定期 review</strong>：每季度过一遍，删过时内容</li>
+      <li>✅ <strong>区分共享 vs 个人</strong>：团队共有的放 CLAUDE.md，个人偏好放用户级或 memory</li>
+      <li>✅ <strong>从 <code class="inline">/init</code> 起步</strong>：自动生成后人工精修，比从零写更快</li>
+      <li>✅ <strong>用例子代替教条</strong>："不要 X，因为 Y 项目去年踩过坑"比"禁止 X"有用</li>
+    </ul>
+  </section>
+
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">七、常见坑</h2>
+    <ul class="text-slate-300 space-y-2 leading-relaxed list-disc list-inside">
+      <li><span class="pill pill-red">写太长</span>&nbsp;&nbsp;&gt; 500 行的 CLAUDE.md，Claude 反而抓不到重点</li>
+      <li><span class="pill pill-red">贴代码</span>&nbsp;&nbsp;把项目源码贴进来——浪费 token，Claude 自己能 Read</li>
+      <li><span class="pill pill-red">废话</span>&nbsp;&nbsp;"代码要写得好""注意可维护性"这种空话，不如不写</li>
+      <li><span class="pill pill-red">不更新</span>&nbsp;&nbsp;约定改了 CLAUDE.md 没改，变成误导信息源</li>
+      <li><span class="pill pill-red">敏感信息</span>&nbsp;&nbsp;不要把 token / 密钥 / 内部链接写进去——会随 git 泄露</li>
+    </ul>
+  </section>
+
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">八、一句话总结</h2>
+    <div class="key-block text-slate-200 text-base leading-relaxed">
+      团队用 Claude Code 投入产出比最高的一件事，不是写 subagent、不是配 MCP、不是用 Plan Mode——<strong class="text-amber-300">是把项目的隐性知识写进 CLAUDE.md</strong>。把这一篇做好，后面所有篇章的能力才能真正落到你的项目里。
+    </div>
+  </section>
+
+</main>
+
+<footer class="max-w-5xl mx-auto px-6 pb-16 border-t border-white/5 pt-8 mt-8">
+  <div class="flex justify-between items-center text-sm">
+    <a href="basic-commands.html" class="text-slate-400 hover:text-indigo-300">← 上一篇：03 · 基本命令与核心功能</a>
+    <a href="context-management.html" class="text-slate-400 hover:text-indigo-300">下一篇：05 · 为什么 Claude 会变笨 →</a>
+  </div>
+</footer>
+
+</body>
+</html>

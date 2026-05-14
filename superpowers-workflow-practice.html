@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Superpowers 工作流实战：从一句"还没想清楚"到 3 条分支并行落地</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .gradient-bg {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+  }
+  .card {
+    background: rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .card:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(99, 102, 241, 0.3);
+  }
+  .num-badge {
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  pre {
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid rgba(99, 102, 241, 0.15);
+    border-radius: 8px;
+    padding: 16px;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  code.inline {
+    background: rgba(99, 102, 241, 0.15);
+    color: #c7d2fe;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.9em;
+  }
+  .pill {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .pill-red    { background: rgba(239, 68, 68, 0.15);  color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); }
+  .pill-yellow { background: rgba(234, 179, 8, 0.15);  color: #fde68a; border: 1px solid rgba(234, 179, 8, 0.3); }
+  .pill-green  { background: rgba(34, 197, 94, 0.15); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.3); }
+  .pill-purple { background: rgba(139, 92, 246, 0.15); color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.3); }
+  .pill-indigo { background: rgba(99, 102, 241, 0.15); color: #a5b4fc; border: 1px solid rgba(99, 102, 241, 0.3); }
+  .quote-block {
+    border-left: 3px solid #6366f1;
+    background: rgba(99, 102, 241, 0.05);
+    padding: 12px 16px;
+    border-radius: 0 8px 8px 0;
+  }
+  .step-num {
+    display: inline-flex;
+    width: 32px; height: 32px;
+    align-items: center; justify-content: center;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    color: white;
+    font-weight: 600;
+    margin-right: 12px;
+    flex-shrink: 0;
+  }
+  .timeline-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    flex-shrink: 0;
+    margin-top: 6px;
+  }
+  table.cmp-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.cmp-table th, table.cmp-table td {
+    border: 1px solid rgba(99, 102, 241, 0.2);
+    padding: 10px 12px;
+    vertical-align: top;
+    text-align: left;
+  }
+  table.cmp-table th {
+    background: rgba(99, 102, 241, 0.08);
+    color: #c7d2fe;
+    font-weight: 600;
+  }
+  table.cmp-table td { color: #cbd5e1; }
+</style>
+</head>
+<body class="gradient-bg text-gray-200 min-h-screen">
+
+<div class="max-w-5xl mx-auto px-6 py-12">
+
+  <!-- Header -->
+  <header class="mb-12">
+    <div class="text-sm text-indigo-400 mb-2 tracking-wider">CLAUDE CODE / 实战分享</div>
+    <h1 class="text-4xl font-bold text-white mb-3">用 Superpowers 工作流跑完一次"双方案并行"实战</h1>
+    <p class="text-gray-400 text-lg">起点：一句"我想加个功能但还没想清楚"。终点：3 条远端分支 + spec + 3 份 plan 同时落地，等灰度评估。</p>
+  </header>
+
+  <!-- 引子 -->
+  <section class="card rounded-2xl p-6 mb-10">
+    <div class="quote-block">
+      <p class="text-gray-300 leading-relaxed mb-3">
+        <strong class="text-white">这一篇和 #08 / #10 的关系：</strong>
+        <a href="custom-subagent-case.html" class="text-indigo-300 underline">#08</a> 讲<strong>自定义 subagent 这种长期资产怎么造</strong>；
+        <a href="watch-expo-insights.html" class="text-indigo-300 underline">#10</a> 讲<strong>watch-expo 整体数据回顾 + 怎么定期复盘</strong>。
+        这一篇是<strong class="text-white">一次完整端到端的工作流实操记录</strong>：把 Superpowers 的 brainstorming / writing-plans / worktree / 并行 subagent 全部串起来跑一遍。
+        方法论的五步抽象见 <a href="traditional-vs-ai-flow.html" class="text-indigo-300 underline">#01 §8 五步落地法</a>。
+      </p>
+      <p class="text-gray-300 leading-relaxed">
+        实战任务：在 <code class="inline">watch-expo</code> 上加一个<strong class="text-white">业务异常上报系统</strong>，
+        而且<strong class="text-yellow-300">两种方案 A/B 都要做、都要看效果再选</strong>。
+        最终产出：<code class="inline">feature/0.1.0</code> 接入层 + <code class="inline">feature/biz-report-minimal</code> + <code class="inline">feature/biz-report-robust</code> 三条远端分支，
+        spec + 3 份 plan 全部入库，commit 历史干净，物理隔离。
+      </p>
+    </div>
+  </section>
+
+  <!-- 全流程时间线 -->
+  <section class="card rounded-2xl p-6 mb-12">
+    <h3 class="text-lg font-semibold text-white mb-4">📍 完整流程一眼看</h3>
+    <pre class="text-xs">
+触发：用户一句"我想加个功能但还没想清楚"
+   │
+   ▼
+[ 1 ] Brainstorming  ─→  一次一个问题 / 推荐方案 / 分节确认 / 写 spec / 自检 / 用户复核
+   │                       产出：docs/superpowers/specs/2026-05-14-业务异常上报-design.md
+   ▼
+[ 2 ] Writing Plans  ─→  Scope check 拆 3 份 / 每步含代码+校验+commit / self-review
+   │                       产出：docs/superpowers/plans/ 下 3 份 plan
+   ▼
+[ 3 ] Executing      ─→  接入层 Plan 1 inline 执行（11 个 commit 在主分支落地）
+   │                       同步实施期偏离记录写进 commit message
+   ▼
+[ 4 ] Worktrees      ─→  起 2 个 worktree（biz-report-minimal / biz-report-robust）
+   │                       物理隔离，互不引用，主仓库不污染
+   ▼
+[ 5 ] Parallel Agents ─→ 同一条消息派 2 个 subagent，各自在 worktree 里干一份 plan
+   │                       一个 5 分钟、一个 16 分钟，并发跑
+   ▼
+[ 6 ] Verify & Push   ─→ 主代理 spot-check 关键文件 → push 3 条分支</pre>
+  </section>
+
+  <!-- 00 -->
+  <section class="mb-10">
+    <div class="flex items-baseline mb-4">
+      <span class="text-5xl font-bold num-badge mr-4">00</span>
+      <h2 class="text-2xl font-semibold text-white">触发场景：模糊的需求要先慢一点</h2>
+    </div>
+    <div class="card rounded-2xl p-6 space-y-4">
+      <p class="text-gray-300 leading-relaxed">
+        用户原话只有 9 个字：<strong class="text-white">"我想加个功能，但还没想清楚"</strong>，再补一句"<strong class="text-yellow-300">异常上报系统，两种方案同时设计</strong>"。
+      </p>
+      <div class="quote-block">
+        <p class="text-gray-300 text-sm leading-relaxed">
+          这种需求最容易踩的坑是<strong class="text-white">立刻动手</strong>——写到一半发现方向错了再推倒。
+          所以第一个动作不是写代码，是调 <code class="inline">superpowers:brainstorming</code>：
+          一次一个问题 → 提 2-3 方案 → 分节确认 → 写 spec → 自检 → 用户复核 → 进入 writing-plans。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 01 Brainstorming -->
+  <section class="mb-10">
+    <div class="flex items-baseline mb-4">
+      <span class="text-5xl font-bold num-badge mr-4">01</span>
+      <h2 class="text-2xl font-semibold text-white">Brainstorming：让模糊想法落到 spec 上</h2>
+    </div>
+    <div class="card rounded-2xl p-6 space-y-6">
+
+      <h3 class="text-white font-semibold mt-2">一次只问一个问题，多选项优先</h3>
+      <p class="text-gray-300 leading-relaxed">
+        skill 硬性要求：<strong class="text-white">一次一个问题、能给选项就别开放式</strong>，让用户用最低认知成本表态。实际问答：
+      </p>
+      <pre class="text-xs">问：上报哪些异常？  → JS运行时 / Native崩溃 / 业务异常 / 性能慢日志
+答：业务异常
+
+问：传输通道？  → HTTP / 复用RTM / 本地落盘 / 想看推荐
+答：想看推荐  →  推荐 HTTP（已有统一请求层、RTM 不适合污染消息分类）
+
+问：业务点接入方式？  → 各 catch 手写 / 全自动 / 两者结合 / 让两套方案就这维度分叉
+答：希望尽量自动</pre>
+      <p class="text-gray-300 text-sm">
+        3 个问题把<strong class="text-white">技术栈分叉</strong>定下来。开放式问"你想怎么做？"，用户得自己想清通道/采样/隐私 5+ 变量，大概率答不全。
+      </p>
+
+      <h3 class="text-white font-semibold mt-2">必给 2-3 方案 + 推荐 + 取舍</h3>
+      <table class="cmp-table">
+        <thead>
+          <tr><th width="30%">维度</th><th>方案 A · minimal</th><th>方案 B · robust</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>实现</td><td>单文件直发，无状态</td><td>面包屑 + MMKV 队列 + fingerprint 去重 + 三触发器回捞</td></tr>
+          <tr><td>代码体量</td><td>≈ 100~150 行</td><td>≈ 350~500 行</td></tr>
+          <tr><td>弱网</td><td>失败丢</td><td>留队列重试</td></tr>
+          <tr><td>定位信息</td><td>仅最近一条失败</td><td>带最近 20 条用户路径</td></tr>
+        </tbody>
+      </table>
+      <p class="text-gray-300 leading-relaxed">
+        我推荐 B（手表弱网常态），用户回："<strong class="text-yellow-300">方案 A 和 方案 B 并行，两种效果都想看。</strong>" 于是双方案并行成为决策。
+      </p>
+
+      <h3 class="text-white font-semibold mt-2">分节呈现 + spec 入库</h3>
+      <p class="text-gray-300 leading-relaxed">
+        spec 按节确认（架构 → 数据模型 → 数据流 → 错误处理 → 接入点清单 → 测试策略），每段让用户表态。全部确认后落到
+        <code class="inline">docs/superpowers/specs/2026-05-14-业务异常上报-design.md</code> 并 commit。
+      </p>
+
+      <h3 class="text-white font-semibold mt-2">⚠️ 这次踩的坑：spec 自检不能只看 placeholder</h3>
+      <div class="quote-block">
+        <p class="text-gray-300 text-sm leading-relaxed mb-2">
+          第一次自检只看"TBD/TODO 占位"，<strong class="text-yellow-300">没核项目实际依赖</strong>——把方案 B 写成 <code class="inline">AsyncStorage</code> + <code class="inline">@react-native-community/netinfo</code>。
+          进 writing-plans 摸 <code class="inline">package.json</code> 才发现项目用的是 <code class="inline">react-native-mmkv</code> + <code class="inline">LauncherBridge.useNetworkListener</code>，只能回头补 spec 修正 commit。
+        </p>
+        <p class="text-gray-300 text-sm leading-relaxed">
+          <strong class="text-indigo-300">教训：spec 落笔前先 grep 项目实际依赖，别凭"通用 RN"的直觉写。</strong>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 Writing Plans -->
+  <section class="mb-10">
+    <div class="flex items-baseline mb-4">
+      <span class="text-5xl font-bold num-badge mr-4">02</span>
+      <h2 class="text-2xl font-semibold text-white">Writing Plans：把 spec 拆成可一步步走的实施步骤</h2>
+    </div>
+    <div class="card rounded-2xl p-6 space-y-6">
+
+      <h3 class="text-white font-semibold mt-2">Scope Check：多子系统 = 多份 plan</h3>
+      <p class="text-gray-300 leading-relaxed">
+        skill 第一步 scope check："spec 覆盖多个独立子系统吗？是就拆。" 这次明确有三块独立工作，最终产出 <strong class="text-indigo-300">3 份独立 plan</strong>：
+      </p>
+      <ul class="space-y-2 text-gray-300 text-sm mb-3">
+        <li class="flex gap-3"><span class="step-num">1</span><div><strong class="text-white">接入层</strong>：adapter 出口 + 6 个接入点 + env 配置（默认 noop）→ 必须先合主分支</div></li>
+        <li class="flex gap-3"><span class="step-num">2</span><div><strong class="text-white">方案 A · minimal</strong>：在 worktree A 里实现，依赖接入层</div></li>
+        <li class="flex gap-3"><span class="step-num">3</span><div><strong class="text-white">方案 B · robust</strong>：在 worktree B 里实现，依赖接入层</div></li>
+      </ul>
+
+      <h3 class="text-white font-semibold mt-2">每个 task 都含具体代码，No Placeholders</h3>
+      <p class="text-gray-300 leading-relaxed">
+        skill 硬性要求：不写 TODO、不写 "add appropriate error handling"、不写 "similar to Task N"。每个 step 要么有可拷贝执行的代码，要么不该出现。Plan 1 一个真实 task：
+      </p>
+      <pre class="text-xs">### Task 4：创建 adapter 出口
+- [ ] Step 4.1：写 adapter，按 BIZ_REPORT_MODE 选择实现
+```ts
+let adapter: BizReportAdapter = noopAdapter;
+const mode = EnvConfig.BIZ_REPORT_MODE;
+try {
+  if (mode === "minimal") adapter = require("./minimal").default ?? noopAdapter;
+  else if (mode === "robust") adapter = require("./robust").default ?? noopAdapter;
+} catch (err) { console.warn(`[bizReport] mode=${mode} 加载实现失败`, ...); }
+```
+- [ ] Step 4.2：./node_modules/.bin/tsc --noEmit
+- [ ] Step 4.3：git commit -m "feat(biz-report): 出口 adapter..."</pre>
+      <div class="quote-block">
+        <p class="text-gray-300 text-sm">
+          这种粒度的关键：<strong class="text-white">执行者可以是另一个 subagent</strong>——无主会话上下文也能按步骤干。后面派并行 subagent 就吃这个红利。
+        </p>
+      </div>
+
+      <h3 class="text-white font-semibold mt-2">没测试框架怎么办：不套模板</h3>
+      <p class="text-gray-300 leading-relaxed">
+        skill 默认模板假设有 jest / pytest，但 watch-expo<strong class="text-yellow-300"> 没有测试框架</strong>。这次校验改成：
+      </p>
+      <ul class="space-y-1 text-gray-400 text-sm mb-2">
+        <li>· <strong class="text-gray-200">类型</strong>：<code class="inline">tsc --noEmit</code>（CLAUDE.md 明示可用）</li>
+        <li>· <strong class="text-gray-200">语义</strong>：grep 接入点数量、grep 是否绕开出口</li>
+        <li>· <strong class="text-gray-200">运行时</strong>：观察清单留用户在真实手表 + 后端跑</li>
+      </ul>
+      <p class="text-indigo-300 text-sm font-semibold">关键判断：Skill 是工具不是教条，不强行套模板。</p>
+
+      <h3 class="text-white font-semibold mt-2">self-review：抓占位 + 跨 plan 类型一致性</h3>
+      <p class="text-gray-300 leading-relaxed">
+        Plan 写完做三项 self-review：spec coverage（每节有对应 task 吗）、placeholder scan（TBD/TODO/"实施时确认"）、type consistency（Plan 2 实现的 <code class="inline">BizReportAdapter</code> 跟 Plan 1 定义签名一致吗）。
+      </p>
+      <p class="text-gray-300 text-sm mt-2">
+        这次抓到一处占位：Plan 2 的 <code class="inline">safePathname</code> 写成 <code class="inline">return ... ? undefined : undefined;</code> —— 直接删掉 page 字段，spec 标注"minimal 故意不收集路径以保持轻量"。
+      </p>
+    </div>
+  </section>
+
+  <!-- 03 Worktree -->
+  <section class="mb-10">
+    <div class="flex items-baseline mb-4">
+      <span class="text-5xl font-bold num-badge mr-4">03</span>
+      <h2 class="text-2xl font-semibold text-white">Worktree：为什么是"多张桌子"不是"换教科书"</h2>
+    </div>
+    <div class="card rounded-2xl p-6 space-y-6">
+
+      <h3 class="text-white font-semibold mt-2">用户反问出来的设计盲点</h3>
+      <div class="quote-block">
+        <p class="text-gray-300 text-sm leading-relaxed">
+          主代理原本给的方案是"同一工作区两个目录共存 + adapter 切换"——只是<strong class="text-yellow-300">代码目录隔离</strong>，不是物理隔离。
+          直到用户反问："<strong class="text-yellow-300">你为什么不会尝试 worktree？这个需要我主动告诉你么。</strong>"才意识到漏了。
+        </p>
+        <p class="text-gray-300 text-sm mt-2">
+          <strong class="text-indigo-300">教训：用户说"双方案并行"那一刻，worktree 就是默认答案。</strong>skill 描述字面写"executing 前用"会让人推迟，但设计层面就该考虑。
+        </p>
+      </div>
+
+      <h3 class="text-white font-semibold mt-2">切分支 vs Worktree 的本质区别</h3>
+      <table class="cmp-table">
+        <thead>
+          <tr><th width="22%">维度</th><th>git checkout / switch</th><th>git worktree</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>工作目录数</td><td>1</td><td>N</td></tr>
+          <tr><td>同时可见的分支</td><td>1（HEAD 移动覆盖所有文件）</td><td>N（每个目录有独立 HEAD）</td></tr>
+          <tr><td>切换代价</td><td>文件被覆盖，要 stash / commit 未提交改动</td><td>0（cd 到另一个目录而已）</td></tr>
+          <tr><td>共享 .git</td><td>—</td><td>是（同一对象数据库 / refs）</td></tr>
+          <tr><td>未提交改动</td><td>切换前必须处理</td><td>各 worktree 各自留着</td></tr>
+          <tr><td>类比</td><td>同一张桌子换教科书</td><td>多张桌子各摆一本</td></tr>
+        </tbody>
+      </table>
+
+      <h3 class="text-white font-semibold mt-2">这次的三 worktree 物理布局</h3>
+      <pre class="text-xs">~/Desktop/xm-projects/watch-expo/                            ← 主 worktree（HEAD: feature/0.1.0）
+  ├ service/bizReport/
+  │   ├ index.ts          adapter 出口
+  │   └ noop.ts           默认实现
+  ├ .git/                 共享对象数据库 + refs
+  └ .claude/worktrees/
+      ├ biz-report-minimal/   ← worktree A（HEAD: feature/biz-report-minimal）
+      │   └ service/bizReport/
+      │       ├ index.ts        共享接入层（同一文件三份分支各自的 checkout）
+      │       ├ noop.ts
+      │       └ minimal/        ← 只有这个分支有这个目录
+      │           └ index.ts    单文件直发
+      └ biz-report-robust/    ← worktree B（HEAD: feature/biz-report-robust）
+          └ service/bizReport/
+              ├ index.ts
+              ├ noop.ts
+              └ robust/         ← 只有这个分支有这个目录
+                  ├ breadcrumbs.ts
+                  ├ fingerprint.ts
+                  ├ queue.ts
+                  ├ flusher.ts
+                  └ index.ts</pre>
+
+      <h3 class="text-white font-semibold mt-2">为什么用手动 worktree，不用 agent 临时 worktree</h3>
+      <p class="text-gray-300 leading-relaxed">
+        Agent 工具支持 <code class="inline">isolation: "worktree"</code>，但跑完自动清理。这次评估期 <strong class="text-yellow-300">2~4 周</strong>——用户要切到 worktree 跑真实手表 / 看代码 / 拉远端 PR，必须用持久化的 <code class="inline">git worktree add</code>，让两条分支同时在远端存在。
+      </p>
+
+      <h3 class="text-white font-semibold mt-2">⚠️ 起 worktree 前先 gitignore</h3>
+      <p class="text-gray-300 text-sm">
+        skill 强制要求：本地 worktree 目录必须先 gitignore，否则 worktree 内容会被主仓库误 track。第一次 <code class="inline">git check-ignore</code> 失败，立刻补 commit：
+        <code class="inline">chore: gitignore .claude/worktrees/</code>
+      </p>
+    </div>
+  </section>
+
+  <!-- 04 Parallel Subagents -->
+  <section class="mb-10">
+    <div class="flex items-baseline mb-4">
+      <span class="text-5xl font-bold num-badge mr-4">04</span>
+      <h2 class="text-2xl font-semibold text-white">派 Parallel Subagents 干两份 plan</h2>
+    </div>
+    <div class="card rounded-2xl p-6 space-y-6">
+
+      <h3 class="text-white font-semibold mt-2">为什么 subagent 必须配合 worktree</h3>
+      <p class="text-gray-300 leading-relaxed">
+        两个 subagent 在同一工作目录会撞：<strong class="text-red-300">HEAD 抢占</strong>（只能指一个分支）/ <strong class="text-red-300">index 抢占</strong>（<code class="inline">.git/index</code> 单点）/ <strong class="text-red-300">文件覆盖</strong> / <strong class="text-red-300">commit 历史交错</strong>。Worktree 把"文件系统 + git index + HEAD"全部物理隔离。
+      </p>
+
+      <h3 class="text-white font-semibold mt-2">何时该派 / 何时不该派</h3>
+      <p class="text-gray-300 leading-relaxed">
+        <code class="inline">dispatching-parallel-agents</code> 核心判断："<strong class="text-white">任务真的独立吗？解开一个会不会顺便解开另一个？</strong>"
+      </p>
+      <table class="cmp-table">
+        <thead><tr><th>该派</th><th>不该派</th></tr></thead>
+        <tbody>
+          <tr><td>3+ 失败根因不同</td><td>失败相关——修一个可能修好其他</td></tr>
+          <tr><td>不同子系统独立坏掉</td><td>需要先理解整体状态</td></tr>
+          <tr><td>每个问题不需要参考其他</td><td>探索性调试（还不知道哪坏）</td></tr>
+          <tr><td>无共享状态</td><td>会同时编辑同一文件 / 资源</td></tr>
+        </tbody>
+      </table>
+      <p class="text-gray-300 text-sm mt-3">Plan 2 / Plan 3 完美匹配"该派"——两 worktree 物理隔离、各自一份 plan、零共享状态。</p>
+
+      <h3 class="text-white font-semibold mt-2">真实 subagent prompt：自包含 + 明示约束 + 留逃生口</h3>
+      <p class="text-gray-300 leading-relaxed">
+        Subagent <strong class="text-yellow-300">不继承主代理上下文</strong>，prompt 必须自包含。派给 Plan 3 robust 的 prompt 骨架：
+      </p>
+      <pre class="text-xs">## 工作环境
+- 工作目录必须是 .../watch-expo/.claude/worktrees/biz-report-robust
+- worktree 分支 feature/biz-report-robust，基于 feature/0.1.0@d6f6c6d
+- 接入层已落地：service/bizReport/(index|noop).ts + 6 个接入点
+
+## 你要执行的 plan
+读 docs/superpowers/plans/2026-05-14-biz-report-3-robust.md，按 Task 1~13 顺序执行。
+
+## 执行约束（明示）
+- Task 1 起 worktree 跳过（已建好）；Task 11/12 真机验证跳过（需真实手表 + 后端）
+- 不要 push —— 完成本地 commit 后停下，主代理 review
+- 不要触碰 robust/ 之外（service/index.ts、app/_layout.tsx、
+  service/rtmService.ts 三个除外，plan 明确要改）
+- MMKV：项目用 react-native-mmkv 4.x，helpers/storage.ts 导出 storage
+- 遇到 plan 与实际不符（如 import 路径不对），停下来报告，不要硬干
+
+## 项目背景
+- 定制安卓手表，无 jest，验证用 ./node_modules/.bin/tsc --noEmit
+- lint 失效，不跑 yarn lint
+
+## 汇报（Markdown，&lt;600 字）
+commits / 文件清单（带行数）/ tsc 结果 / 偏离 plan / 未做的事 / git log -15</pre>
+      <p class="text-gray-300 text-sm">
+        三个关键设计：<strong class="text-indigo-300">明示约束</strong>（subagent 没有"理所当然"的判断）+ <strong class="text-indigo-300">逃生口</strong>（不一致就停报，不硬干）+ <strong class="text-indigo-300">specific output</strong>（格式 + 字数限制）。
+      </p>
+
+      <h3 class="text-white font-semibold mt-2">并行 dispatch 的实际写法</h3>
+      <pre class="text-xs">// 主代理同一条消息内
+Agent({ description: "执行 Plan 2 minimal", prompt: "..." })
+Agent({ description: "执行 Plan 3 robust",  prompt: "..." })</pre>
+      <p class="text-gray-300 text-sm">
+        实际耗时：minimal 5'27"（1 commit）/ robust 16'36"（9 commit）。串行要等 22 分钟，并行只等 16 分钟。
+      </p>
+
+      <h3 class="text-white font-semibold mt-2">Trust but verify：spot-check 关键文件</h3>
+      <div class="quote-block">
+        <p class="text-gray-300 text-sm leading-relaxed">
+          subagent 报告<strong class="text-yellow-300">描述意图，不是结果</strong>。报告写"tsc PASS"可能真 PASS、可能 PASS 但实现跑偏、可能 PASS 但破坏其他文件。主代理必须实际去看代码。
+        </p>
+      </div>
+      <p class="text-gray-300 text-sm mt-2">主代理这次的 verify 4 步：</p>
+      <ol class="space-y-1 text-gray-400 text-sm">
+        <li>1. 并行 Read 关键文件（4 个 robust 子模块 + minimal/index.ts）</li>
+        <li>2. <code class="inline">git diff feature/0.1.0 -- app/_layout.tsx service/rtmService.ts service/index.ts</code> 看改动是否最小</li>
+        <li>3. <code class="inline">grep -rn "minimal" service/bizReport/robust/</code> 应为空（物理隔离验证）</li>
+        <li>4. <code class="inline">grep -n "isConnected" stores/rtmStore.ts</code> 验证 subagent 引用字段存在</li>
+      </ol>
+
+      <h3 class="text-white font-semibold mt-2">允许 subagent 做"合理偏离"，但要求显式说明</h3>
+      <p class="text-gray-300 leading-relaxed">robust subagent 报告了三处主动偏离：</p>
+      <ul class="space-y-2 text-gray-300 text-sm">
+        <li><span class="pill pill-yellow">偏离 1</span> plan 写"新增 <code class="inline">useNetworkListener()</code> 调用"，subagent 复用原调用注入 callback——避免重复 register native 监听</li>
+        <li><span class="pill pill-yellow">偏离 2</span> plan 改 <code class="inline">hooks/useRtmMessage.ts</code>，subagent 改 <code class="inline">service/rtmService.ts</code>——前者只是订阅 hook 无错误分支</li>
+        <li><span class="pill pill-yellow">偏离 3</span> <code class="inline">handleMessage</code> 只在 <code class="inline">handlers.length > 0</code> 时埋面包屑——避免无关消息污染</li>
+      </ul>
+      <p class="text-gray-300 text-sm mt-3">
+        三处<strong class="text-indigo-300">技术上更优</strong>。Subagent 有项目代码上下文能据实况调 plan，关键是 prompt 要求"<strong class="text-white">列出偏离 plan 的地方</strong>"——让偏离显式记录而不是悄悄发生。
+      </p>
+    </div>
+  </section>
+
+  <!-- 05 完整产出物 -->
+  <section class="mb-10">
+    <div class="flex items-baseline mb-4">
+      <span class="text-5xl font-bold num-badge mr-4">05</span>
+      <h2 class="text-2xl font-semibold text-white">完整产出物</h2>
+    </div>
+    <div class="card rounded-2xl p-6 space-y-5">
+
+      <h3 class="text-white font-semibold mt-2">三条分支并存</h3>
+      <table class="cmp-table">
+        <thead>
+          <tr><th width="30%">分支</th><th>内容</th><th width="14%">Commits</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code class="inline">feature/0.1.0</code><br/><span class="pill pill-indigo mt-1">主迭代分支</span></td>
+            <td>接入层 noop（出口 + 6 个接入点） + spec + 3 份 plan + gitignore</td>
+            <td>10</td>
+          </tr>
+          <tr>
+            <td><code class="inline">feature/biz-report-minimal</code><br/><span class="pill pill-green mt-1">方案 A</span></td>
+            <td>1 个新文件 <code class="inline">minimal/index.ts</code>，单文件直发</td>
+            <td>1</td>
+          </tr>
+          <tr>
+            <td><code class="inline">feature/biz-report-robust</code><br/><span class="pill pill-purple mt-1">方案 B</span></td>
+            <td>5 个 robust 子模块 + navObserver + RootLayout 挂载 + 请求层/RTM 面包屑</td>
+            <td>9</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3 class="text-white font-semibold mt-2">主分支 commit 历史（节选，共 10 条）</h3>
+      <pre class="text-xs">d6f6c6d chore: gitignore .claude/worktrees/
+3c3d2d5 feat(biz-report): useLogin 登录失败接入上报
+72b9606 feat(biz-report): rtmService 6 处 catch 接入上报
+996e625 feat(biz-report): 出口 adapter，按 EnvConfig 切换实现
+035b556 feat(biz-report): 接入层默认 noop 实现
+8433ba7 feat(biz-report): 定义业务异常上报公开类型
+... 另 5 条（useSilentInstall / useApkDownload / 请求层 / docs(spec) / EnvConfig 暴露 mode）</pre>
+      <p class="text-gray-400 text-sm">
+        每个 commit 单点可回滚：可单独 revert"登录接入"而不影响"RTM 接入"，也可单独 revert"adapter 出口"让整个体系回到 noop。
+      </p>
+
+      <h3 class="text-white font-semibold mt-2">spec / plan 全部入库</h3>
+      <pre class="text-xs">docs/superpowers/
+├── specs/2026-05-14-业务异常上报-design.md   (317 行)
+└── plans/
+    ├── 2026-05-14-biz-report-1-接入层.md      (560 行)
+    ├── 2026-05-14-biz-report-2-minimal.md     (330 行)
+    └── 2026-05-14-biz-report-3-robust.md      (680 行)</pre>
+      <p class="text-gray-400 text-sm">
+        spec + plan 都是 markdown，跟代码一起 commit / review。接手的人不用读对话记录就能知道"为什么这样设计"。
+      </p>
+
+      <h3 class="text-white font-semibold mt-2">切换机制：构建期决定，不运行时切</h3>
+      <pre class="text-xs"># .env.test / .env.gray / .env.prod
+BIZ_REPORT_MODE=minimal    # 方案 A
+BIZ_REPORT_MODE=robust     # 方案 B
+# 不写 → noop（默认 0 副作用）
+
+// service/bizReport/index.ts —— 模块加载时一次性决定
+const mode = EnvConfig.BIZ_REPORT_MODE;
+try {
+  if (mode === "minimal") adapter = require("./minimal").default;
+  else if (mode === "robust") adapter = require("./robust").default;
+} catch (err) { /* 降级 noop */ }</pre>
+
+      <h3 class="text-white font-semibold mt-2">预设的"淘汰日"</h3>
+      <div class="quote-block">
+        <p class="text-gray-300 text-sm leading-relaxed">
+          spec §7 明确写：<strong class="text-white">"本设计预设有淘汰日，不接受两份长期共存。"</strong> 灰度 2~4 周对比后，选定一份 → merge → 删另一份 + 删 adapter 分发分支。避免"评估完忘了清理、两套长期并行变双倍维护"的反模式。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 反思 -->
+  <section class="mb-10">
+    <div class="flex items-baseline mb-4">
+      <span class="text-5xl font-bold num-badge mr-4">06</span>
+      <h2 class="text-2xl font-semibold text-white">反思：流程跑下来踩到的几个坑</h2>
+    </div>
+    <div class="card rounded-2xl p-6 space-y-5">
+
+      <div>
+        <span class="pill pill-red">坑 1</span>
+        <h3 class="text-white font-semibold mt-3 mb-2">brainstorming 后期就该把 worktree 纳入设计</h3>
+        <p class="text-gray-300 text-sm leading-relaxed">
+          原方案是"同一工作区两目录共存 + adapter 切换"，用户反问"为什么不用 worktree"才意识到漏了。
+          <strong class="text-indigo-300">教训：用户说"双方案并行"那一刻，worktree 就是默认答案</strong>——skill 描述字面写"executing 前用"会误导，设计层就该考虑。
+        </p>
+      </div>
+
+      <div>
+        <span class="pill pill-red">坑 2</span>
+        <h3 class="text-white font-semibold mt-3 mb-2">spec 落笔前先 grep 项目实际依赖</h3>
+        <p class="text-gray-300 text-sm leading-relaxed">
+          spec 凭直觉给方案 B 写 <code class="inline">AsyncStorage</code> + NetInfo，但项目实际用 MMKV + LauncherBridge，进 plan 才发现回头补 spec。
+          <strong class="text-indigo-300">教训：writing-plans 前 grep <code class="inline">package.json</code> / <code class="inline">helpers/storage.ts</code></strong>，确认依赖与假设匹配。
+        </p>
+      </div>
+
+      <div>
+        <span class="pill pill-red">坑 3</span>
+        <h3 class="text-white font-semibold mt-3 mb-2">subagent 完成后必须 spot-check，不能只读报告</h3>
+        <p class="text-gray-300 text-sm leading-relaxed">
+          报告漂亮：commit 列表、tsc PASS、偏离说明。但官方原文：<strong class="text-yellow-300">"summary describes what it intended to do, not necessarily what it did."</strong> 这次实际 check 发现 subagent 主动做了 3 处合理偏离——值得 review，没看就 push 会漏关键决策。
+        </p>
+      </div>
+
+      <div>
+        <span class="pill pill-red">坑 4</span>
+        <h3 class="text-white font-semibold mt-3 mb-2">物理隔离 ≠ 逻辑隔离</h3>
+        <p class="text-gray-300 text-sm leading-relaxed">
+          原计划"一份代码 + feature flag 切换"只是<strong class="text-yellow-300">逻辑隔离</strong>——跑方案 A 时 bundle 里还带方案 B 代码、还跑 breadcrumb 模块、只是不发送。这种 A 是"<strong class="text-white">被阉割的 B</strong>"，bundle 体积 / 启动 IO 都被污染，对比结论不可信。
+          <strong class="text-indigo-300">教训：要对比真实差异，必须目录 + worktree 物理隔离。</strong>
+        </p>
+      </div>
+
+      <div>
+        <span class="pill pill-red">坑 5</span>
+        <h3 class="text-white font-semibold mt-3 mb-2">subagent prompt 必须自包含</h3>
+        <p class="text-gray-300 text-sm leading-relaxed">
+          第一次 prompt 漏了"不要 push"、"MMKV 用法"等约束。<strong class="text-indigo-300">教训：subagent 是"刚到岗的新同事"</strong>——能力边界（推不推送）、项目方言（MMKV 不是 AsyncStorage）、逃生口（不一致停报不硬干）都要明说。
+        </p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- 07 把这套用到你的项目 -->
+  <section class="mb-10">
+    <div class="flex items-baseline mb-4">
+      <span class="text-5xl font-bold num-badge mr-4">07</span>
+      <h2 class="text-2xl font-semibold text-white">把这套搬到你的项目</h2>
+    </div>
+    <div class="card rounded-2xl p-6 space-y-4">
+      <p class="text-gray-300 leading-relaxed">
+        这套流程不是只能用在"双方案对比"。一般化的触发条件是：
+      </p>
+      <ul class="space-y-2 text-gray-300 text-sm">
+        <li class="flex gap-2"><span class="text-indigo-300">✓</span> 需求模糊（"我想加个 X，但还没想清楚"）</li>
+        <li class="flex gap-2"><span class="text-indigo-300">✓</span> 改动跨多个文件 / 模块</li>
+        <li class="flex gap-2"><span class="text-indigo-300">✓</span> 多种实现路径并存，需要灰度对比</li>
+        <li class="flex gap-2"><span class="text-indigo-300">✓</span> 涉及"先合基建再做业务"的依赖关系（接入层 → A/B）</li>
+        <li class="flex gap-2"><span class="text-indigo-300">✓</span> 不希望主分支被实验性代码污染</li>
+      </ul>
+      <p class="text-gray-300 leading-relaxed">
+        最小可复制单位是这套：
+      </p>
+      <pre class="text-xs">用户："我想做 X，但还没想清楚"
+   ↓
+你：调 superpowers:brainstorming
+   ↓ 澄清问题 → 提方案 → 分节确认 → 写 spec → 自检
+你：调 superpowers:writing-plans
+   ↓ Scope check 拆 plan → 每步含代码+校验+commit → self-review
+你：判断"是不是要并行多份独立工作"？
+   ├─ 是 → 调 using-git-worktrees 起多个 worktree
+   │        调 dispatching-parallel-agents 同一条消息派多个 subagent
+   │        spot-check 关键文件
+   │        push
+   └─ 否 → 调 executing-plans 顺序执行</pre>
+      <p class="text-gray-300 leading-relaxed">
+        关键不在"用 skill"本身，而在<strong class="text-white">让 spec / plan / git 历史共同承载"为什么这样做"的判断</strong>——
+        你的下一任接手者不需要读对话记录，看 docs 和 commit 就够。
+      </p>
+    </div>
+  </section>
+
+  <!-- 底部导航 -->
+  <section class="card rounded-2xl p-6 mb-12">
+    <div class="flex items-center justify-between text-sm">
+      <a href="custom-subagent-case.html" class="text-indigo-300 hover:text-indigo-200">← 08 自定义 Subagent 实战</a>
+      <a href="watch-expo-insights.html" class="text-indigo-300 hover:text-indigo-200">10 watch-expo 回顾报告 →</a>
+      <a href="index.html" class="text-gray-400 hover:text-gray-200">回到目录</a>
+    </div>
+  </section>
+
+</div>
+
+</body>
+</html>

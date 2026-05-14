@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>01 · 为什么选 Claude Code CLI | Claude Code 实践应用</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .gradient-bg { background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%); }
+  .card { background: rgba(255, 255, 255, 0.04); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.08); transition: all 0.2s; }
+  .card:hover { background: rgba(255, 255, 255, 0.06); border-color: rgba(99, 102, 241, 0.3); }
+  pre { background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(99, 102, 241, 0.15); border-radius: 8px; padding: 16px; overflow-x: auto; font-size: 13px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+  code.inline { background: rgba(99, 102, 241, 0.15); color: #c7d2fe; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+  .pill { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 500; }
+  .pill-blue   { background: rgba(59, 130, 246, 0.15); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.3); }
+  .pill-purple { background: rgba(139, 92, 246, 0.15); color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.3); }
+  .pill-green  { background: rgba(34, 197, 94, 0.15); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.3); }
+  .pill-amber  { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.3); }
+  .pill-red    { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); }
+  .quote-block { border-left: 3px solid #6366f1; background: rgba(99, 102, 241, 0.05); padding: 12px 16px; border-radius: 0 8px 8px 0; }
+  .role-card { background: rgba(99, 102, 241, 0.06); border: 1px solid rgba(99, 102, 241, 0.2); border-radius: 12px; padding: 18px; }
+  .compare-table { width: 100%; border-collapse: collapse; }
+  .compare-table th, .compare-table td { padding: 10px 14px; border-bottom: 1px solid rgba(255,255,255,0.06); text-align: left; font-size: 14px; }
+  .compare-table th { color: #c4b5fd; font-weight: 600; background: rgba(99,102,241,0.08); }
+</style>
+</head>
+<body class="gradient-bg text-slate-100 min-h-screen">
+
+<nav class="max-w-5xl mx-auto px-6 pt-6">
+  <a href="index.html" class="text-slate-400 hover:text-indigo-300 text-sm">← 返回目录</a>
+</nav>
+
+<section class="max-w-5xl mx-auto px-6 pt-10 pb-12">
+  <span class="pill pill-blue">入门篇 · #02</span>
+  <h1 class="text-4xl md:text-5xl font-bold mt-5 mb-5 bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent leading-tight">为什么选 Claude Code CLI</h1>
+  <p class="text-lg text-slate-400 max-w-3xl">客户端、插件、CLI 三种形态摆在一起对比——CLI 给了 Claude 完整的工程上下文。</p>
+</section>
+
+<main class="max-w-5xl mx-auto px-6 pb-12 space-y-6">
+
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-5 text-slate-100">一、三种使用形态</h2>
+    <div class="grid md:grid-cols-3 gap-4">
+      <div class="role-card">
+        <div class="text-indigo-300 font-semibold mb-2">客户端</div>
+        <div class="text-xs text-slate-500 mb-3">claude.ai 网页 / Desktop</div>
+        <p class="text-sm text-slate-300 leading-relaxed">Projects、Artifacts、Memory、Skills、Web 搜索、代码执行沙箱。<strong class="text-indigo-300">Cowork 模式</strong>（2026.04 GA）可让 Claude 自主读写授权的本地文件夹、支持 sub-agent 协作。MCP 网页和 Desktop 都已支持。</p>
+      </div>
+      <div class="role-card">
+        <div class="text-purple-300 font-semibold mb-2">编辑器插件</div>
+        <div class="text-xs text-slate-500 mb-3">Cursor / Copilot / Continue</div>
+        <p class="text-sm text-slate-300 leading-relaxed">编辑器内嵌的 AI 补全和对话。紧贴光标、行内提示、就地修改。适合写代码时的实时辅助。</p>
+      </div>
+      <div class="role-card">
+        <div class="text-pink-300 font-semibold mb-2">Claude Code CLI</div>
+        <div class="text-xs text-slate-500 mb-3">终端集成（也有 Desktop / Web / IDE 形态）</div>
+        <p class="text-sm text-slate-300 leading-relaxed">完整文件系统 + shell + subagent + hooks + skills + MCP + Plan Mode + Plugins + Agent Teams。工程化场景能力最齐。</p>
+      </div>
+    </div>
+    <div class="quote-block mt-5 text-slate-400 text-xs">
+      <strong class="text-indigo-300">说明：</strong>Claude Code 在 2026 已不只 CLI 一种形态，还包括独立 Desktop app、claude.ai/code 网页、iOS、VS Code / JetBrains 插件。本系列用"CLI"是因为终端形态最能体现工程化特性，但下面说的能力在其他 Claude Code 形态里大多也具备。
+    </div>
+  </section>
+
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">二、客户端与插件的天花板</h2>
+
+    <div class="mb-5">
+      <h3 class="text-lg font-semibold text-indigo-300 mb-2">客户端</h3>
+      <p class="text-slate-400 text-xs mb-2">2026 年的客户端已经相当能打：Projects、Artifacts、Memory、Skills、Web 搜索、代码执行沙箱、MCP（Cowork 模式还能自主读写本地文件夹和协调 sub-agent）。但对比"完整工程链路"仍有几个硬约束：</p>
+      <ul class="text-slate-300 space-y-1.5 leading-relaxed list-disc list-inside text-sm">
+        <li><strong>无 shell / git / 真实命令执行</strong> —— Cowork 能改文件，但跑 <code class="inline">pytest</code>、<code class="inline">git commit</code>、<code class="inline">curl</code> 看真实输出做不到</li>
+        <li><strong>无 Hooks</strong>（事件级自动化、强约束）—— 团队规则只能靠提醒 Claude，无法系统级强制</li>
+        <li><strong>无 Plan Mode</strong> 这种"先规划再动手"的工作流模式</li>
+        <li><strong>无 Plugins / Agent Teams</strong>（2025.10 / 2026.02 推出，目前 Claude Code 独占）</li>
+        <li>会话和 Projects <strong>无法进 git 版本控制</strong>跟项目走，团队复用只能靠 share link</li>
+        <li>Cowork 目前 macOS only，授权是文件夹级而非整个项目工程链路</li>
+      </ul>
+    </div>
+
+    <div>
+      <h3 class="text-lg font-semibold text-purple-300 mb-2">编辑器插件</h3>
+      <ul class="text-slate-300 space-y-1.5 leading-relaxed list-disc list-inside text-sm">
+        <li>上下文受限于 IDE 打开的文件，跨包跨模块就抓瞎</li>
+        <li>输出局限在代码片段——"先调研三个文件再改两个文件"这种链路做不来</li>
+        <li>难以执行项目级操作：跑测试、改配置、批量重构、生成迁移脚本</li>
+        <li>与工程链路脱节：git、CI、Linter、外部 API 都隔在 UI 后面，AI 拿不到真实输出</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">三、CLI 带来了什么</h2>
+    <p class="text-slate-300 leading-relaxed mb-4">Claude Code 把 AI 接到终端这一刻起，能力边界从"文件片段"扩张到"整个开发环境"。</p>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="quote-block"><strong class="text-indigo-300">完整文件系统访问</strong><br/><span class="text-slate-400 text-sm">能读改任意路径下的任意文件，能批量处理，能写脚本</span></div>
+      <div class="quote-block"><strong class="text-indigo-300">Shell 集成</strong><br/><span class="text-slate-400 text-sm">能跑 git / npm / pytest / curl 等任何命令，看到真实输出和报错</span></div>
+      <div class="quote-block"><strong class="text-indigo-300">可组合性</strong><br/><span class="text-slate-400 text-sm">subagent、hooks、skills、MCP server 等机制天然衔接</span></div>
+      <div class="quote-block"><strong class="text-indigo-300">权限模式可控</strong><br/><span class="text-slate-400 text-sm">Plan / Edit / Auto-Accept 三档，从严谨到自由按场景切换</span></div>
+      <div class="quote-block"><strong class="text-indigo-300">持久记忆</strong><br/><span class="text-slate-400 text-sm">CLAUDE.md + memory 跨会话保留上下文，团队约定能沉淀</span></div>
+      <div class="quote-block"><strong class="text-indigo-300">多 agent 并行</strong><br/><span class="text-slate-400 text-sm">能起多个 subagent 同时跑独立任务，主会话只看结论</span></div>
+    </div>
+  </section>
+
+  <section class="card rounded-2xl p-8 ring-1 ring-amber-400/30">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">四、CLI 是 Anthropic 主推的 Claude Code 形态</h2>
+    <p class="text-slate-300 leading-relaxed mb-4">这不是一个"也提供 CLI"的边角产品。Claude Code 这条产品线<strong class="text-amber-300">从 CLI 起家</strong>，新能力几乎全部<strong class="text-amber-300">先在 CLI 上线、再外溢到其他形态</strong>。</p>
+    <div class="grid md:grid-cols-2 gap-4 mb-4">
+      <div class="quote-block">
+        <strong class="text-indigo-300">新机制都是 CLI 首发</strong>
+        <p class="text-slate-400 text-sm mt-1">2025–2026 上线的 Subagent、Hooks、Skills、Plugins、Agent Teams、Plan Mode、worktree——全部 CLI 先发，客户端 / 插件往往落后数月，部分能力至今没补齐（见下一节对照表）。</p>
+      </div>
+      <div class="quote-block">
+        <strong class="text-indigo-300">模型能力 CLI 首跑</strong>
+        <p class="text-slate-400 text-sm mt-1">长上下文窗口（1M）、扩展 tool use、新模型路由——开发者验证入口都是 CLI。Sonnet 4.6 / Opus 4.7 都是 CLI 先支持。</p>
+      </div>
+      <div class="quote-block">
+        <strong class="text-indigo-300">Anthropic 自己用 CLI 开发 Claude Code</strong>
+        <p class="text-slate-400 text-sm mt-1">官方博客明确写过"we build Claude Code with Claude Code"——bug 反应、PR 节奏、内部开发者就是它的第一用户，反馈环明显短。</p>
+      </div>
+      <div class="quote-block">
+        <strong class="text-indigo-300">官方资料围绕 CLI 编排</strong>
+        <p class="text-slate-400 text-sm mt-1">docs.claude.com 上 Subagent / Hooks / Skills / Plugins 等核心机制的指南全部以 CLI 写法为主，客户端 / 插件版本属于"子集说明"。学 CLI = 学到的是全集。</p>
+      </div>
+    </div>
+    <div class="quote-block text-slate-300 text-sm">
+      <strong class="text-amber-300">结论：</strong>对开发者而言，CLI 不只是"现在能力最全"，还是"新特性最早能用上"的入口。花时间熟悉它和把工程链路接进去，回报来得最快也最直接。
+    </div>
+  </section>
+
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">五、能力对照</h2>
+    <div class="overflow-x-auto">
+      <table class="compare-table">
+        <thead>
+          <tr><th>维度</th><th>客户端</th><th>插件</th><th>CLI</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>运行环境</td><td>浏览器 / 桌面 app</td><td>编辑器内</td><td>终端为主，亦有 IDE / Web / iOS</td></tr>
+          <tr><td>文件系统访问</td><td>上传 / Cowork 授权文件夹</td><td>当前文件 + workspace</td><td>原生完整</td></tr>
+          <tr><td>跨文件操作</td><td>Cowork 内可</td><td>弱</td><td><span class="pill pill-green">✓</span></td></tr>
+          <tr><td>执行 shell / 跑测试</td><td><span class="pill pill-red">✗</span></td><td><span class="pill pill-red">✗</span></td><td><span class="pill pill-green">✓</span></td></tr>
+          <tr><td>Git 深度集成</td><td><span class="pill pill-red">✗</span></td><td><span class="pill pill-red">✗</span></td><td><span class="pill pill-green">✓</span></td></tr>
+          <tr><td>MCP Server</td><td><span class="pill pill-green">✓</span></td><td><span class="pill pill-red">✗</span></td><td><span class="pill pill-green">✓</span></td></tr>
+          <tr><td>Skills</td><td><span class="pill pill-green">✓</span></td><td>部分（共享开放标准）</td><td><span class="pill pill-green">✓</span></td></tr>
+          <tr><td>Subagent（独立上下文并行）</td><td>Cowork 内有限</td><td><span class="pill pill-red">✗</span></td><td><span class="pill pill-green">✓</span></td></tr>
+          <tr><td>Hooks 事件自动化</td><td><span class="pill pill-red">✗</span></td><td><span class="pill pill-red">✗</span></td><td><span class="pill pill-green">✓</span></td></tr>
+          <tr><td>Plan Mode</td><td><span class="pill pill-red">✗</span></td><td><span class="pill pill-red">✗</span></td><td><span class="pill pill-green">✓</span></td></tr>
+          <tr><td>Plugins / Agent Teams</td><td><span class="pill pill-red">✗</span></td><td><span class="pill pill-red">✗</span></td><td><span class="pill pill-green">✓</span></td></tr>
+          <tr><td>多窗口 / worktree</td><td><span class="pill pill-red">✗</span></td><td><span class="pill pill-red">✗</span></td><td><span class="pill pill-green">✓</span></td></tr>
+          <tr><td>团队可沉淀（进 git）</td><td><span class="pill pill-red">✗</span></td><td><span class="pill pill-red">✗</span></td><td><span class="pill pill-green">✓</span></td></tr>
+        </tbody>
+      </table>
+      <p class="text-slate-500 text-xs mt-3">注：Cowork 于 2026.01 推出研究预览、04 GA，目前 macOS only；Plugins 2025.10 推出；Agent Teams 2026.02 推出。</p>
+    </div>
+  </section>
+
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">六、典型场景该用哪个</h2>
+    <ul class="text-slate-300 space-y-2 leading-relaxed">
+      <li>📝 <strong>写会议纪要 / 头脑风暴</strong> → <span class="pill pill-green">CLI</span> 直接对话 + 能落地成文件进 git</li>
+      <li>📚 <strong>整理本地文档 / 笔记</strong> → <span class="pill pill-green">CLI</span> 原生读写本地文件，配 MCP 接外部资料</li>
+      <li>✏️ <strong>正在编辑器里逐行写代码</strong> → <span class="pill pill-green">CLI</span> + <code class="inline">/ide</code> 共享当前文件 / diff 上下文</li>
+      <li>🐛 <strong>修一个 Bug</strong> → <span class="pill pill-green">CLI</span> 能读代码、跑测试、提交</li>
+      <li>🛠️ <strong>跨文件重构 / 大型改造</strong> → <span class="pill pill-green">CLI</span> + Plan Mode + subagent</li>
+      <li>🔍 <strong>跨项目搜索分析</strong> → <span class="pill pill-green">CLI</span> 起多个 subagent 并行</li>
+      <li>🧪 <strong>调试某个故障</strong> → <span class="pill pill-green">CLI</span> 能跑日志、查 git history、调外部 API</li>
+      <li>📋 <strong>沉淀团队约定 / 工程文化</strong> → <span class="pill pill-green">CLI</span>（CLAUDE.md / skills / hooks 进 git）</li>
+    </ul>
+    <p class="text-slate-400 text-sm mt-4">对开发者而言，<strong class="text-indigo-300">CLI 是默认选择</strong>——它拿得到完整上下文、能跑命令、能进 git 沉淀，客户端和插件能做的它都能做，反过来不成立。</p>
+  </section>
+
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">七、一句话总结</h2>
+    <div class="quote-block text-slate-200 text-base leading-relaxed">
+      客户端给的是"对话"，插件给的是"下一行代码"，CLI 给的是<strong class="text-indigo-300">"把整件事办完"的工程能力</strong>。<br/>
+      任何严肃的工程任务，CLI 的体验都明显更好——因为它拿得到完整上下文，能跑命令、能看真实输出、能跨文件协作、能进 git 沉淀给团队。
+    </div>
+  </section>
+
+</main>
+
+<footer class="max-w-5xl mx-auto px-6 pb-16 border-t border-white/5 pt-8 mt-8">
+  <div class="flex justify-between items-center text-sm">
+    <a href="traditional-vs-ai-flow.html" class="text-slate-400 hover:text-indigo-300">← 上一篇：01 · 传统 vs AI 开发流程</a>
+    <a href="basic-commands.html" class="text-slate-400 hover:text-indigo-300">下一篇：03 · 基本命令与核心功能 →</a>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>04 · MCP Server 集成 | Claude Code 实践应用</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .gradient-bg { background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%); }
+  .card { background: rgba(255, 255, 255, 0.04); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.08); transition: all 0.2s; }
+  .card:hover { background: rgba(255, 255, 255, 0.06); border-color: rgba(99, 102, 241, 0.3); }
+  pre { background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(99, 102, 241, 0.15); border-radius: 8px; padding: 16px; overflow-x: auto; font-size: 13px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+  code.inline { background: rgba(99, 102, 241, 0.15); color: #c7d2fe; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+  .pill { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 500; }
+  .pill-blue   { background: rgba(59, 130, 246, 0.15); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.3); }
+  .pill-purple { background: rgba(139, 92, 246, 0.15); color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.3); }
+  .pill-green  { background: rgba(34, 197, 94, 0.15); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.3); }
+  .pill-amber  { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.3); }
+  .pill-red    { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); }
+  .quote-block { border-left: 3px solid #6366f1; background: rgba(99, 102, 241, 0.05); padding: 12px 16px; border-radius: 0 8px 8px 0; }
+  .server-card { background: rgba(99, 102, 241, 0.06); border: 1px solid rgba(99, 102, 241, 0.2); border-radius: 12px; padding: 16px; }
+</style>
+</head>
+<body class="gradient-bg text-slate-100 min-h-screen">
+
+<nav class="max-w-5xl mx-auto px-6 pt-6">
+  <a href="index.html" class="text-slate-400 hover:text-indigo-300 text-sm">← 返回目录</a>
+</nav>
+
+<section class="max-w-5xl mx-auto px-6 pt-10 pb-12">
+  <span class="pill pill-purple">进阶扩展篇 · #06</span>
+  <h1 class="text-4xl md:text-5xl font-bold mt-5 mb-5 bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent leading-tight">MCP Server 集成</h1>
+  <p class="text-lg text-slate-400 max-w-3xl">把 Claude 变成"接得动外部工具的工程协作者"，而不只是个会读本地文件的助手。</p>
+</section>
+
+<main class="max-w-5xl mx-auto px-6 pb-12 space-y-6">
+
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">一、什么是 MCP</h2>
+    <p class="text-slate-300 leading-relaxed mb-4"><strong>MCP（Model Context Protocol）</strong> 是 Anthropic 推出的开放协议，标准化了 AI 模型与外部工具/数据源的连接方式。</p>
+    <div class="quote-block text-slate-300">
+      类比：<strong class="text-indigo-300">MCP 之于 AI = HTTP 之于浏览器</strong>。<br/>
+      只要外部系统按 MCP 协议暴露一个"server"，任何兼容 MCP 的 AI（包括 Claude Code）都能调用它。
+    </div>
+  </section>
+
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">二、MCP 解决什么问题</h2>
+    <p class="text-slate-300 leading-relaxed mb-3">没有 MCP 之前，Claude Code 只能用内置工具（Read / Write / Bash / Edit），无法访问 Notion / Jira / Drive / 内部 wiki 等团队工具栈。</p>
+    <p class="text-slate-300 leading-relaxed">有了 MCP server，Claude 能：</p>
+    <ul class="text-slate-300 space-y-2 leading-relaxed list-disc list-inside mt-2">
+      <li>读 Linear ticket、改 Linear 状态</li>
+      <li>查 Google Doc、写 Google Sheet</li>
+      <li>发 Slack 消息、读频道历史</li>
+      <li>看 Figma 设计稿</li>
+      <li>查内部 wiki / 监控面板 / 工单系统</li>
+    </ul>
+    <p class="text-slate-300 leading-relaxed mt-3"><strong class="text-amber-300">一句话：</strong>把工程团队的整个 SaaS 工具栈接进 Claude 的工作流。</p>
+  </section>
+
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">三、配置方式</h2>
+    <p class="text-slate-300 leading-relaxed mb-3">两种作用域：</p>
+    <ul class="text-slate-300 space-y-2 leading-relaxed list-disc list-inside mb-4">
+      <li><strong>项目级</strong>：<code class="inline">.mcp.json</code> 放在项目根目录，进 git，团队共享</li>
+      <li><strong>用户级</strong>：<code class="inline">~/.claude.json</code>，个人配置不进项目</li>
+    </ul>
+    <p class="text-slate-300 text-sm mb-2">一个 <code class="inline">.mcp.json</code> 示例：</p>
+    <pre>{
+  "mcpServers": {
+    "context7": {
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp"]
+    },
+    "gitlab": {
+      "command": "npx",
+      "args": ["-y", "@zereight/mcp-gitlab"],
+      "env": {
+        "GITLAB_PERSONAL_ACCESS_TOKEN": "${GITLAB_TOKEN}",
+        "GITLAB_API_URL": "https://gitlab.xiaomawang.com/api/v4",
+        "USE_PIPELINE": "true",
+        "USE_MILESTONE": "true",
+        "USE_GITLAB_WIKI": "true"
+      }
+    }
+  }
+}</pre>
+    <p class="text-slate-400 text-sm mt-3">运行 <code class="inline">/mcp</code> 查看已连接 server 状态。</p>
+  </section>
+
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">四、几个实用 MCP server 推荐</h2>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="server-card">
+        <div class="text-indigo-300 font-semibold mb-1">📚 context7</div>
+        <p class="text-sm text-slate-300">拉最新的库文档（React、Next、Tailwind 等），克服 Claude 训练数据截止日期问题</p>
+      </div>
+      <div class="server-card">
+        <div class="text-indigo-300 font-semibold mb-1">🦊 GitLab</div>
+        <p class="text-sm text-slate-300">操作 issue、MR、Pipeline、release。能让 Claude 直接提 MR、添加评论</p>
+      </div>
+      <div class="server-card">
+        <div class="text-indigo-300 font-semibold mb-1">📄 Google Drive</div>
+        <p class="text-sm text-slate-300">读 Docs / Sheets，适合做周报、跨文档检索、把会议纪要变成行动项</p>
+      </div>
+      <div class="server-card">
+        <div class="text-indigo-300 font-semibold mb-1">💬 Telegram / Slack</div>
+        <p class="text-sm text-slate-300">把 Claude 接到聊天工具，远程喊它干活、把长任务结果发回群</p>
+      </div>
+      <div class="server-card">
+        <div class="text-indigo-300 font-semibold mb-1">🎯 Linear / Jira</div>
+        <p class="text-sm text-slate-300">读 ticket、改状态、追任务进度。能让 Claude 自己关闭已修复的 bug</p>
+      </div>
+      <div class="server-card">
+        <div class="text-indigo-300 font-semibold mb-1">🌐 Playwright</div>
+        <p class="text-sm text-slate-300">让 Claude 实际跑浏览器自动化——验证页面、截图、E2E 测试</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">五、端到端案例：修一个客户报的 bug</h2>
+    <p class="text-slate-300 leading-relaxed mb-4">没有 MCP 时，这流程要人工切多个工具来回 paste；有了 MCP，Claude 一气呵成。</p>
+    <ol class="text-slate-300 space-y-2 leading-relaxed list-decimal list-inside">
+      <li>客户在 Linear 提了一个 ticket → Claude 通过 <span class="pill pill-purple">Linear MCP</span> 读 ticket 详情和复现步骤</li>
+      <li>Claude 通过 <span class="pill pill-purple">GitLab MCP</span> 找相关 MR 历史和最近的改动</li>
+      <li>本地 Read 涉及代码、跑 <code class="inline">!pytest</code> 复现</li>
+      <li>通过 <span class="pill pill-purple">context7 MCP</span> 拉最新的库文档对比 API 用法</li>
+      <li>修复后 <span class="pill pill-purple">GitLab MCP</span> 提 MR，Claude 自己写 MR description</li>
+      <li>通过 <span class="pill pill-purple">Linear MCP</span> 把 ticket 状态切到"In Review"</li>
+    </ol>
+  </section>
+
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">六、安全与权限</h2>
+    <ul class="text-slate-300 space-y-2 leading-relaxed list-disc list-inside">
+      <li><strong>只装可信来源</strong>：MCP server 本质是 npm 包或二进制，会执行代码</li>
+      <li><strong>token 走环境变量</strong>：不要把密钥明文写进 <code class="inline">.mcp.json</code></li>
+      <li><strong>项目级配置进 git</strong>：但 token / 凭证不进，用 <code class="inline">.env</code> + <code class="inline">${VAR}</code> 引用</li>
+      <li><strong>权限模式同样生效</strong>：Plan Mode / Auto-Accept 对 MCP 工具调用一样起作用</li>
+      <li><strong>注意 token 消耗</strong>：MCP 工具调用结果也进上下文，大 payload 要小心</li>
+    </ul>
+  </section>
+
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">七、进阶：自建 MCP server</h2>
+    <p class="text-slate-300 leading-relaxed">MCP 有官方 TypeScript / Python SDK，团队可以把<strong>内部系统</strong>（内部 wiki、自研工具链、运维平台、工单系统）包装成 MCP server。</p>
+    <p class="text-slate-400 text-sm mt-3">适合：内部接口标准化、希望 AI 能直接调用业务系统而不是只调外部 SaaS。本次不展开，留给团队后续探索。</p>
+  </section>
+
+</main>
+
+<footer class="max-w-5xl mx-auto px-6 pb-16 border-t border-white/5 pt-8 mt-8">
+  <div class="flex justify-between items-center text-sm">
+    <a href="context-management.html" class="text-slate-400 hover:text-indigo-300">← 上一篇：05 · 为什么 Claude 会变笨</a>
+    <a href="subagent-share.html" class="text-slate-400 hover:text-indigo-300">下一篇：07 · Subagent 是什么 →</a>
+  </div>
+</footer>
+
+</body>
+</html>

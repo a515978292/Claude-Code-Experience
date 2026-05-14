@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Subagent 是什么，解决什么问题</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .gradient-bg {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+  }
+  .card {
+    background: rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .card:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(99, 102, 241, 0.3);
+  }
+  .num-badge {
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  pre {
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid rgba(99, 102, 241, 0.15);
+    border-radius: 8px;
+    padding: 16px;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  code.inline {
+    background: rgba(99, 102, 241, 0.15);
+    color: #c7d2fe;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.9em;
+  }
+  .arrow-flow {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto 1fr;
+    gap: 16px;
+    align-items: center;
+  }
+  .arrow {
+    color: #6366f1;
+    font-size: 24px;
+  }
+  .pill {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .pill-green { background: rgba(34, 197, 94, 0.15); color: #86efac; }
+  .pill-red { background: rgba(239, 68, 68, 0.15); color: #fca5a5; }
+  .pill-blue { background: rgba(59, 130, 246, 0.15); color: #93c5fd; }
+  .pill-purple { background: rgba(168, 85, 247, 0.15); color: #d8b4fe; }
+</style>
+</head>
+<body class="gradient-bg text-slate-100 min-h-screen">
+
+<!-- Hero -->
+<section class="max-w-6xl mx-auto px-6 pt-20 pb-12">
+  <div class="text-center">
+    <span class="pill pill-purple mb-4">Claude Code · 工作流</span>
+    <h1 class="text-5xl md:text-6xl font-bold mt-4 mb-6 bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">
+      Subagent
+    </h1>
+    <p class="text-xl text-slate-400 max-w-2xl mx-auto">
+      把可委托的脏活外包出去，<br/>
+      保护主会话的注意力和上下文
+    </p>
+  </div>
+</section>
+
+<!-- 是什么 -->
+<section class="max-w-6xl mx-auto px-6 py-12">
+  <h2 class="text-3xl font-bold mb-2"><span class="num-badge">01</span> 是什么</h2>
+  <p class="text-slate-400 mb-8">主会话里派出去的"独立 Claude 实例"</p>
+
+  <div class="card rounded-2xl p-8">
+    <div class="grid md:grid-cols-3 gap-6 text-center">
+      <div>
+        <div class="text-4xl mb-3">🧠</div>
+        <h3 class="font-semibold mb-2 text-indigo-300">独立上下文窗口</h3>
+        <p class="text-sm text-slate-400">不污染主会话，读多少文件都和你无关</p>
+      </div>
+      <div>
+        <div class="text-4xl mb-3">🎭</div>
+        <h3 class="font-semibold mb-2 text-purple-300">独立 system prompt</h3>
+        <p class="text-sm text-slate-400">可特化角色：Reviewer / Explorer / Planner</p>
+      </div>
+      <div>
+        <div class="text-4xl mb-3">🔧</div>
+        <h3 class="font-semibold mb-2 text-pink-300">限定工具集</h3>
+        <p class="text-sm text-slate-400">比如 Explore 只能读文件不能改</p>
+      </div>
+    </div>
+
+    <div class="mt-8 pt-6 border-t border-slate-700/50">
+      <p class="text-sm text-slate-300 leading-relaxed">
+        <span class="text-indigo-400 font-medium">关键点：</span>
+        主会话只看到 subagent 返回的<strong>最终摘要</strong>，中间读了多少文件、跑了多少命令——<strong>都不进我的上下文</strong>。
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- 解决什么问题 -->
+<section class="max-w-6xl mx-auto px-6 py-12">
+  <h2 class="text-3xl font-bold mb-2"><span class="num-badge">02</span> 解决什么问题</h2>
+  <p class="text-slate-400 mb-8">三类典型场景</p>
+
+  <div class="grid md:grid-cols-3 gap-6">
+    <div class="card rounded-2xl p-6">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-lg bg-indigo-500/20 flex items-center justify-center text-indigo-400 font-bold">1</div>
+        <h3 class="font-semibold text-lg">上下文不被污染</h3>
+      </div>
+      <p class="text-sm text-slate-400 mb-4 leading-relaxed">
+        主会话每读一个文件、跑一个命令，结果都进上下文。等做完任务上下文已经塞满了"探索过程的垃圾"，真正决策时反而记不清重点。
+      </p>
+      <div class="bg-slate-900/50 rounded-lg p-3 text-xs">
+        <div class="text-green-400 mb-1">✓ 派 Explore subagent</div>
+        <div class="text-slate-400">读 50 个文件 → 返回 200 字摘要 → 主会话只多 200 字</div>
+      </div>
+    </div>
+
+    <div class="card rounded-2xl p-6">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-lg bg-purple-500/20 flex items-center justify-center text-purple-400 font-bold">2</div>
+        <h3 class="font-semibold text-lg">独立任务可并行</h3>
+      </div>
+      <p class="text-sm text-slate-400 mb-4 leading-relaxed">
+        主会话是串行的，一次只能做一件事。subagent 可以<strong class="text-purple-300">同时派多个</strong>。
+      </p>
+      <div class="bg-slate-900/50 rounded-lg p-3 text-xs">
+        <div class="text-green-400 mb-1">✓ 同时审 3 个 PR / 跑 3 个搜索</div>
+        <div class="text-slate-400">一次派 3 个比串行快 3 倍</div>
+      </div>
+    </div>
+
+    <div class="card rounded-2xl p-6">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-lg bg-pink-500/20 flex items-center justify-center text-pink-400 font-bold">3</div>
+        <h3 class="font-semibold text-lg">角色特化 / 独立判断</h3>
+      </div>
+      <p class="text-sm text-slate-400 mb-4 leading-relaxed">
+        subagent 有自己的 system prompt，不带主会话的偏见。给出的反馈更接近<strong class="text-pink-300">第三方视角</strong>。
+      </p>
+      <div class="bg-slate-900/50 rounded-lg p-3 text-xs">
+        <div class="text-green-400 mb-1">✓ "独立 Reviewer" 审刚写的代码</div>
+        <div class="text-slate-400">能发现主会话自己忽略的问题</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 实战场景 -->
+<section class="max-w-6xl mx-auto px-6 py-12">
+  <h2 class="text-3xl font-bold mb-2"><span class="num-badge">03</span> 实战场景</h2>
+  <p class="text-slate-400 mb-8">需要尝试 3 种不同思路改同一段代码</p>
+
+  <div class="card rounded-2xl p-8">
+    <p class="text-slate-300 mb-6 leading-relaxed">
+      完美命中 subagent 的两个核心优势：<span class="pill pill-blue mx-1">可并行</span>+<span class="pill pill-purple mx-1">隔离</span>
+    </p>
+
+    <pre class="text-slate-200"><span class="text-indigo-400">Subagent A</span>：用方案一（Zustand 重写状态机）改 hooks/useVersionUpdateRunner.ts
+<span class="text-purple-400">Subagent B</span>：用方案二（引入 XState 状态机库）改同一个文件
+<span class="text-pink-400">Subagent C</span>：用方案三（手写 reducer pattern）改同一个文件</pre>
+
+    <div class="mt-6 grid md:grid-cols-3 gap-4 text-sm">
+      <div class="bg-slate-900/40 rounded-lg p-4">
+        <div class="text-indigo-400 font-medium mb-2">物理隔离</div>
+        <p class="text-slate-400">用 <code class="inline">git worktree</code> 开 3 个独立工作区，互不覆盖</p>
+      </div>
+      <div class="bg-slate-900/40 rounded-lg p-4">
+        <div class="text-purple-400 font-medium mb-2">统一输出格式</div>
+        <p class="text-slate-400">每个 subagent 返回：diff + 假设 + 风险 + 测试结果</p>
+      </div>
+      <div class="bg-slate-900/40 rounded-lg p-4">
+        <div class="text-pink-400 font-medium mb-2">主会话汇总</div>
+        <p class="text-slate-400">生成对比表，让人类做最终选择</p>
+      </div>
+    </div>
+
+    <div class="mt-6 pt-6 border-t border-slate-700/50">
+      <p class="text-sm text-slate-400">
+        <span class="text-amber-400">💡 优化技巧：</span>
+        先让 Plan subagent 出"设计草稿"，筛掉明显不行的，再让 1-2 个进入实际改代码阶段——省 token。
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- Superpowers 封装 -->
+<section class="max-w-6xl mx-auto px-6 py-12">
+  <h2 class="text-3xl font-bold mb-2"><span class="num-badge">04</span> 不用每次重新解释</h2>
+  <p class="text-slate-400 mb-8">Superpowers 插件已经把这套流程封装成互相配合的 skill</p>
+
+  <div class="card rounded-2xl p-8">
+    <p class="text-slate-300 mb-6 leading-relaxed">
+      上面"3 种思路改代码"的完整链路（设计 → 隔离 → 并行 → 评审），<strong class="text-indigo-300">不需要你每次手动拆解</strong>。Superpowers (v5.1.0) 已经按 skill 形式沉淀好了，主会话命中关键词会自动加载。
+    </p>
+
+    <div class="overflow-hidden rounded-xl border border-slate-700/50">
+      <table class="w-full text-sm">
+        <thead class="bg-slate-900/60">
+          <tr class="text-left text-slate-400">
+            <th class="px-4 py-3 font-medium">Skill</th>
+            <th class="px-4 py-3 font-medium">作用</th>
+            <th class="px-4 py-3 font-medium">触发关键词</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-700/40">
+          <tr class="hover:bg-slate-800/30">
+            <td class="px-4 py-3"><code class="inline">brainstorming</code></td>
+            <td class="px-4 py-3 text-slate-300">先发散多个不同方向</td>
+            <td class="px-4 py-3 text-slate-400 text-xs">"头脑风暴 / 想几种思路"</td>
+          </tr>
+          <tr class="hover:bg-slate-800/30">
+            <td class="px-4 py-3"><code class="inline">writing-plans</code></td>
+            <td class="px-4 py-3 text-slate-300">每个方向写成独立 plan</td>
+            <td class="px-4 py-3 text-slate-400 text-xs">"写实现计划"</td>
+          </tr>
+          <tr class="hover:bg-slate-800/30">
+            <td class="px-4 py-3"><code class="inline">using-git-worktrees</code></td>
+            <td class="px-4 py-3 text-slate-300">为每份 plan 开物理隔离工作区</td>
+            <td class="px-4 py-3 text-slate-400 text-xs">需要 isolation / 执行 plan 前自动触发</td>
+          </tr>
+          <tr class="hover:bg-slate-800/30">
+            <td class="px-4 py-3"><code class="inline">dispatching-parallel-agents</code></td>
+            <td class="px-4 py-3 text-slate-300">同时派多个 subagent 并行实现</td>
+            <td class="px-4 py-3 text-slate-400 text-xs">2+ 个互不依赖的任务</td>
+          </tr>
+          <tr class="hover:bg-slate-800/30">
+            <td class="px-4 py-3"><code class="inline">subagent-driven-development</code></td>
+            <td class="px-4 py-3 text-slate-300">按 plan 一个任务派一个 fresh subagent + 两轮 review</td>
+            <td class="px-4 py-3 text-slate-400 text-xs">在当前会话执行实现计划</td>
+          </tr>
+          <tr class="hover:bg-slate-800/30">
+            <td class="px-4 py-3"><code class="inline">requesting-code-review</code></td>
+            <td class="px-4 py-3 text-slate-300">横向评审 / 对比方案</td>
+            <td class="px-4 py-3 text-slate-400 text-xs">"做 code review / 对比方案"</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="mt-8 p-5 rounded-xl bg-gradient-to-br from-indigo-500/10 to-purple-500/10 border border-indigo-500/20">
+      <div class="text-sm text-slate-400 mb-2">实战触发示例 — 不用记任何命令名</div>
+      <pre class="!bg-slate-950/60 !border-slate-700/30">针对 hooks/useVersionUpdateRunner.ts
+我想并行尝试 3 种重构思路</pre>
+      <p class="text-sm text-slate-300 mt-3 leading-relaxed">
+        主会话识别到 <span class="pill pill-blue">2+ 独立任务</span> + <span class="pill pill-purple">需要隔离</span> 的关键信号，
+        自动按顺序加载 <code class="inline">brainstorming</code> → <code class="inline">writing-plans</code> →
+        <code class="inline">using-git-worktrees</code> → <code class="inline">dispatching-parallel-agents</code> 这一串。
+      </p>
+    </div>
+
+    <div class="mt-6 grid md:grid-cols-2 gap-4 text-sm">
+      <div class="bg-slate-900/40 rounded-lg p-4">
+        <div class="text-amber-300 font-medium mb-2">⚙️ 渐进加载（progressive disclosure）</div>
+        <p class="text-slate-400">这些 skill 平时<strong>不在上下文里</strong>，只有触发条件命中才加载，不浪费 token</p>
+      </div>
+      <div class="bg-slate-900/40 rounded-lg p-4">
+        <div class="text-green-300 font-medium mb-2">🧩 项目级 skill 也能写</div>
+        <p class="text-slate-400">放在 <code class="inline">.claude/skills/</code>，例如 watch-expo 的 <code class="inline">update-flow</code> / <code class="inline">sync-docs</code></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 什么时候不该用 -->
+<section class="max-w-6xl mx-auto px-6 py-12">
+  <h2 class="text-3xl font-bold mb-2"><span class="num-badge">05</span> 反例</h2>
+  <p class="text-slate-400 mb-8">什么时候<strong class="text-red-400">不该</strong>用 subagent</p>
+
+  <div class="card rounded-2xl p-6">
+    <ul class="space-y-4">
+      <li class="flex gap-4">
+        <span class="pill pill-red shrink-0">✗</span>
+        <div>
+          <p class="text-slate-200 font-medium">任务很小</p>
+          <p class="text-sm text-slate-400">读一个已知路径的文件、改一行代码——直接做就行，派 subagent 反而慢</p>
+        </div>
+      </li>
+      <li class="flex gap-4">
+        <span class="pill pill-red shrink-0">✗</span>
+        <div>
+          <p class="text-slate-200 font-medium">需要主会话深度参与决策</p>
+          <p class="text-sm text-slate-400">subagent 返回的摘要会丢细节，决策类任务别外包</p>
+        </div>
+      </li>
+      <li class="flex gap-4">
+        <span class="pill pill-red shrink-0">✗</span>
+        <div>
+          <p class="text-slate-200 font-medium">任务依赖主会话的上下文</p>
+          <p class="text-sm text-slate-400">"基于刚才讨论的方案改 X"——subagent 不知道"刚才讨论了什么"</p>
+        </div>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<!-- 内置 subagent -->
+<section class="max-w-6xl mx-auto px-6 py-12">
+  <h2 class="text-3xl font-bold mb-2"><span class="num-badge">06</span> 内置 5 个</h2>
+  <p class="text-slate-400 mb-8">Claude Code 开箱可用，<code class="inline">/agents</code> 面板查看</p>
+
+  <div class="card rounded-2xl overflow-hidden">
+    <table class="w-full">
+      <thead class="bg-slate-900/50">
+        <tr class="text-left text-sm text-slate-400">
+          <th class="px-6 py-3 font-medium">Subagent</th>
+          <th class="px-6 py-3 font-medium">模型</th>
+          <th class="px-6 py-3 font-medium">用途</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-700/50 text-sm">
+        <tr class="hover:bg-slate-800/30">
+          <td class="px-6 py-3"><code class="inline">Explore</code></td>
+          <td class="px-6 py-3 text-slate-400">haiku</td>
+          <td class="px-6 py-3 text-slate-300">快速只读搜索，找文件 / grep 符号</td>
+        </tr>
+        <tr class="hover:bg-slate-800/30">
+          <td class="px-6 py-3"><code class="inline">general-purpose</code></td>
+          <td class="px-6 py-3 text-slate-400">inherit</td>
+          <td class="px-6 py-3 text-slate-300">通用研究，多步骤任务</td>
+        </tr>
+        <tr class="hover:bg-slate-800/30">
+          <td class="px-6 py-3"><code class="inline">Plan</code></td>
+          <td class="px-6 py-3 text-slate-400">inherit</td>
+          <td class="px-6 py-3 text-slate-300">设计实现方案，返回 step-by-step plan</td>
+        </tr>
+        <tr class="hover:bg-slate-800/30">
+          <td class="px-6 py-3"><code class="inline">claude-code-guide</code></td>
+          <td class="px-6 py-3 text-slate-400">haiku</td>
+          <td class="px-6 py-3 text-slate-300">回答 Claude / SDK / API 相关问题</td>
+        </tr>
+        <tr class="hover:bg-slate-800/30">
+          <td class="px-6 py-3"><code class="inline">statusline-setup</code></td>
+          <td class="px-6 py-3 text-slate-400">sonnet</td>
+          <td class="px-6 py-3 text-slate-300">配置 statusline 设置</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p class="text-sm text-slate-400 mt-4 leading-relaxed">
+    另外通过 <code class="inline">/agents → Create new agent</code> 可以自定义项目专属 subagent，例如 Code Reviewer / Security Reviewer / Tech Lead 等。
+  </p>
+</section>
+
+<!-- Subagent vs Skill -->
+<section class="max-w-6xl mx-auto px-6 py-12">
+  <h2 class="text-3xl font-bold mb-2"><span class="num-badge">07</span> Subagent vs Skill</h2>
+  <p class="text-slate-400 mb-8">两个互补概念，别混淆</p>
+
+  <div class="grid md:grid-cols-2 gap-6">
+    <div class="card rounded-2xl p-6 border-l-4 border-l-indigo-500">
+      <h3 class="font-semibold text-lg mb-3 text-indigo-300">Skill</h3>
+      <p class="text-sm text-slate-400 mb-3 leading-relaxed">
+        主会话里"加载"一段指令 / 契约，读完按它说的做——<strong class="text-indigo-300">不开新上下文</strong>。
+      </p>
+      <div class="bg-slate-900/50 rounded-lg p-3 text-xs text-slate-400">
+        <strong class="text-indigo-300">举例：</strong>update-flow skill 在改自更新代码时自动注入"这里有契约和坑"提醒
+      </div>
+    </div>
+
+    <div class="card rounded-2xl p-6 border-l-4 border-l-purple-500">
+      <h3 class="font-semibold text-lg mb-3 text-purple-300">Subagent</h3>
+      <p class="text-sm text-slate-400 mb-3 leading-relaxed">
+        派一个<strong class="text-purple-300">独立的 Claude 实例</strong>去做事，做完只返回摘要。
+      </p>
+      <div class="bg-slate-900/50 rounded-lg p-3 text-xs text-slate-400">
+        <strong class="text-purple-300">举例：</strong>派 Explore 扫整个 codebase 找所有 RTM 订阅点，避免一堆文件读进主上下文
+      </div>
+    </div>
+  </div>
+
+  <!-- 同一个场景看差别 -->
+  <div class="mt-6 card rounded-2xl p-6">
+    <div class="text-sm text-amber-300 font-semibold mb-3">📍 同一个场景看差别：watch-expo 自更新模块</div>
+    <p class="text-sm text-slate-400 mb-4 leading-relaxed">改 <code class="inline">useVersionUpdateRunner.ts</code> 这种高风险代码时，skill 和 subagent 各干什么、为什么不能互相替代：</p>
+    <div class="grid md:grid-cols-2 gap-4">
+      <div class="bg-slate-900/40 rounded-lg p-4 border border-indigo-500/20">
+        <div class="text-xs text-indigo-300 font-semibold mb-2">Skill · 写代码时贴身提醒</div>
+        <p class="text-xs text-slate-400 leading-relaxed mb-2">编辑文件的<strong class="text-slate-200">那一刻</strong>，<code class="inline">update-flow</code> skill 自动注入到主上下文："RTM 推送字段叫 forceUpdate / 本地缓存清理顺序 / 安装超时回滚——别忘了。"</p>
+        <p class="text-xs text-slate-500">→ 不开新上下文，是"<strong class="text-indigo-300">背景里有个老员工在你耳边念叨</strong>"</p>
+      </div>
+      <div class="bg-slate-900/40 rounded-lg p-4 border border-purple-500/20">
+        <div class="text-xs text-purple-300 font-semibold mb-2">Subagent · 改完之后独立审查</div>
+        <p class="text-xs text-slate-400 leading-relaxed mb-2">代码改完，主对话派 <strong class="text-slate-200">RTM 流追踪员</strong>：去拉日志、对照 RTM 服务接口、复现弱网回滚路径、写一份审查报告回来。</p>
+        <p class="text-xs text-slate-500">→ 开独立上下文跑 30 分钟也不污染主会话，是"<strong class="text-purple-300">派出去的专项审查员</strong>"</p>
+      </div>
+    </div>
+    <div class="quote-block mt-4 text-xs text-slate-300" style="border-left:3px solid #f59e0b;background:rgba(245,158,11,0.05);padding:10px 14px;border-radius:0 8px 8px 0;">
+      <strong class="text-amber-300">关键判断：</strong>skill 解决"<strong>写的时候别忘了</strong>"，subagent 解决"<strong>写完别人帮你看一眼</strong>"。一个是 IDE 边栏提示，一个是 code review——同一个模块同时需要两者，不是二选一。
+    </div>
+  </div>
+
+  <div class="mt-6 card rounded-2xl p-6 text-center">
+    <p class="text-slate-300">
+      简单的"提醒注意 X" → <span class="pill pill-blue">用 Skill</span>
+      &nbsp;&nbsp;|&nbsp;&nbsp;
+      "独立干一件耗上下文的事" → <span class="pill pill-purple">用 Subagent</span>
+    </p>
+  </div>
+</section>
+
+<!-- 总结 -->
+<section class="max-w-6xl mx-auto px-6 py-12 pb-24">
+  <div class="card rounded-2xl p-10 text-center bg-gradient-to-br from-indigo-500/10 via-purple-500/10 to-pink-500/10 border-indigo-500/30">
+    <h2 class="text-3xl font-bold mb-4">一句话总结</h2>
+    <p class="text-xl text-slate-200 leading-relaxed max-w-3xl mx-auto">
+      Subagent =
+      <span class="text-indigo-300">把可委托的脏活外包出去</span>，
+      <span class="text-purple-300">保护主会话的注意力和上下文</span>
+    </p>
+  </div>
+</section>
+
+<footer class="text-center text-sm text-slate-500 pb-10">
+  Claude Code · Subagent 工作流分享
+</footer>
+
+</body>
+</html>

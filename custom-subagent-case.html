@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>用自定义 Subagent 解决项目里的真实问题</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .gradient-bg {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+  }
+  .card {
+    background: rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .card:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: rgba(99, 102, 241, 0.3);
+  }
+  .num-badge {
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  pre {
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid rgba(99, 102, 241, 0.15);
+    border-radius: 8px;
+    padding: 16px;
+    overflow-x: auto;
+    font-size: 13px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  code.inline {
+    background: rgba(99, 102, 241, 0.15);
+    color: #c7d2fe;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.9em;
+  }
+  .pill {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .pill-red    { background: rgba(239, 68, 68, 0.15);  color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.3); }
+  .pill-yellow { background: rgba(234, 179, 8, 0.15);  color: #fde68a; border: 1px solid rgba(234, 179, 8, 0.3); }
+  .pill-green  { background: rgba(34, 197, 94, 0.15); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.3); }
+  .pill-purple { background: rgba(139, 92, 246, 0.15); color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.3); }
+  .quote-block {
+    border-left: 3px solid #6366f1;
+    background: rgba(99, 102, 241, 0.05);
+    padding: 12px 16px;
+    border-radius: 0 8px 8px 0;
+  }
+  .step-num {
+    display: inline-flex;
+    width: 32px; height: 32px;
+    align-items: center; justify-content: center;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    color: white;
+    font-weight: 600;
+    margin-right: 12px;
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body class="gradient-bg text-gray-200 min-h-screen">
+
+<div class="max-w-5xl mx-auto px-6 py-12">
+
+  <!-- Header -->
+  <header class="mb-12">
+    <div class="text-sm text-indigo-400 mb-2 tracking-wider">CLAUDE CODE / 实战分享</div>
+    <h1 class="text-4xl font-bold text-white mb-3">用自定义 Subagent 解决项目里的真实问题</h1>
+    <p class="text-gray-400 text-lg">以 <code class="inline">watch-expo</code> 的 launcher-bridge 四方契约审查为例</p>
+  </header>
+
+  <!-- 引子 -->
+  <section class="card rounded-2xl p-6 mb-8">
+    <div class="quote-block">
+      <p class="text-gray-300 leading-relaxed mb-3">
+        <strong class="text-white">和 #01 的关系：</strong><a href="traditional-vs-ai-flow.html" class="text-indigo-300 underline">#01 传统 vs AI 开发流程</a> 讲的是<strong>改一个需求（forceUpdate）的开发流程</strong>。这一篇讲的是<strong>改完之后用 subagent 怎么持续保证它不出 bug</strong>——一个是"怎么做"，一个是"怎么守"。
+      </p>
+      <p class="text-gray-300 leading-relaxed">
+        我们在 <code class="inline">watch-expo</code> 项目里建了 <strong class="text-white">2 个自定义 subagent</strong>，
+        各自盯一条"容易出事但没人天天看"的链路。第一次跑就在硬件桥接代码里揪出 <strong class="text-white">3 个严重问题、5 个潜在脱节点</strong>。
+      </p>
+    </div>
+  </section>
+
+  <!-- 01 -->
+  <section class="mb-10">
+    <div class="flex items-baseline mb-4">
+      <span class="text-5xl font-bold num-badge mr-4">01</span>
+      <h2 class="text-2xl font-semibold text-white">我们的项目有什么特别的"脆弱点"</h2>
+    </div>
+    <div class="card rounded-2xl p-6">
+      <p class="text-gray-300 mb-4 leading-relaxed">
+        <code class="inline">watch-expo</code> 跑在定制安卓手表上，有两条对外契约最容易出"静默 bug"：
+        <strong class="text-white">硬件桥接</strong>（和定制 ROM 团队对接 AAR）和
+        <strong class="text-white">RTM 消息流</strong>（和后端约定消息体）。
+      </p>
+      <div class="quote-block">
+        <p class="text-gray-300 text-sm">
+          这两条契约的共同特点：<strong class="text-yellow-300">改一方但另一方没跟</strong>，
+          TypeScript 不报错、运行时不崩，就是"功能看起来没反应"。
+          编译期检查不出来，靠人 review 又经常忘。这种地方最适合做成 subagent 自动盯。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 -->
+  <section class="mb-10">
+    <div class="flex items-baseline mb-4">
+      <span class="text-5xl font-bold num-badge mr-4">02</span>
+      <h2 class="text-2xl font-semibold text-white">为什么这种事适合做成 subagent</h2>
+    </div>
+    <div class="card rounded-2xl p-6">
+      <p class="text-gray-300 mb-4 leading-relaxed">
+        每次硬件方文档更新、或者我们改 hook 时，理论上都应该跑一遍四方核对。但实际上：
+      </p>
+      <ul class="space-y-2 text-gray-400 mb-4 text-sm">
+        <li>· <strong class="text-gray-200">没人记得</strong>——核对清单写在文档里，没人天天读</li>
+        <li>· <strong class="text-gray-200">主对话上下文有限</strong>——做业务改动时还要塞一份契约审查规则，注意力会分散</li>
+        <li>· <strong class="text-gray-200">每次解释成本高</strong>——告诉 Claude "记得核对四方一致性" 这种话每次都要说</li>
+      </ul>
+      <p class="text-gray-300 leading-relaxed">
+        所以我们把这套审查规则<strong class="text-white">封装成一个 subagent</strong>。
+        它有自己的上下文、自己的工具集、自己的工作流。一句中文/口语就能调起来。
+      </p>
+    </div>
+  </section>
+
+  <!-- 03 -->
+  <section class="mb-10">
+    <div class="flex items-baseline mb-4">
+      <span class="text-5xl font-bold num-badge mr-4">03</span>
+      <h2 class="text-2xl font-semibold text-white">怎么建？一个 markdown 文件</h2>
+    </div>
+    <div class="card rounded-2xl p-6">
+      <p class="text-gray-300 mb-3 text-sm">
+        放在项目根目录的 <code class="inline">.claude/agents/hardware-bridge-reviewer.md</code>，
+        跟着代码走 git，团队任何成员 clone 后都能用。
+      </p>
+      <pre><span class="text-gray-500">---</span>
+<span class="text-indigo-300">name</span>: hardware-bridge-reviewer
+<span class="text-indigo-300">description</span>: 独立审查 launcher-bridge 相关改动的四方契约一致性。
+  **主动派遣场景**：(1) diff 涉及 types/launcher-bridge.d.ts、
+  hooks/useLauncherBridge.ts、hooks/useSensors.ts...；
+  (2) 用户更新了 launcher-bridge-release.aar 或集成文档；
+  (3) 用户提到"硬件对接 / launcher-bridge / AIDL / IMEI /
+  触摸禁用 / 返回键监听 / 传感器 / 上课锁屏"。
+<span class="text-indigo-300">tools</span>: Read, Grep, Glob, Bash    <span class="text-gray-500"># 只读，禁止改代码</span>
+<span class="text-indigo-300">model</span>: inherit
+<span class="text-gray-500">---</span>
+
+<span class="text-yellow-300"># Hardware Bridge Reviewer</span>
+
+你是 watch-expo 的硬件桥接契约审查员。每次被派遣，独立扫一遍
+launcher-bridge 相关改动的<strong class="text-white">四方一致性</strong>，输出风险报告。
+
+<span class="text-gray-500">## 工作流</span>
+1. <span class="text-cyan-300">搞清楚改了什么</span> —— git diff 归类
+2. <span class="text-cyan-300">建立映射</span> —— grep 符号在仓库里的所有位置
+3. <span class="text-cyan-300">核对硬件方文档</span> —— 真值源
+4. <span class="text-cyan-300">核对设计文档</span> —— 业务约束
+5. <span class="text-cyan-300">检查典型坑</span> —— AIDL前置 / 事件解注册 /
+   触摸禁用恢复 / 返回键拦截 / 错误码字符串 / 环境检测
+6. <span class="text-cyan-300">输出报告</span> —— 🔴严重 / 🟡可能脱节 / 🟢已对齐
+
+<span class="text-gray-500">## 边界</span>
+- 不要碰 AAR（二进制）
+- 不要预设修复方案
+- 找不到依据时如实说"不确定"</pre>
+      <div class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+        <div class="bg-slate-800/40 rounded-lg p-3 border border-slate-700/50">
+          <div class="text-indigo-400 font-semibold mb-1">description 是触发器</div>
+          <div class="text-gray-400">主 Claude 根据这段文字判断"这次任务要不要派 subagent"</div>
+        </div>
+        <div class="bg-slate-800/40 rounded-lg p-3 border border-slate-700/50">
+          <div class="text-indigo-400 font-semibold mb-1">tools 是权限</div>
+          <div class="text-gray-400">只给 Read/Grep —— 物理上无法改代码，只能输出诊断</div>
+        </div>
+        <div class="bg-slate-800/40 rounded-lg p-3 border border-slate-700/50">
+          <div class="text-indigo-400 font-semibold mb-1">正文是 SOP</div>
+          <div class="text-gray-400">把"团队里那位最较真的同事" 的工作流写成文字</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 第一个 subagent: Hardware Bridge Reviewer -->
+  <section class="mb-10">
+    <div class="flex items-baseline mb-4">
+      <span class="text-5xl font-bold num-badge mr-4">04</span>
+      <h2 class="text-2xl font-semibold text-white">第一个 subagent：硬件桥接契约审查员</h2>
+    </div>
+
+    <div class="card rounded-2xl p-6 mb-4">
+      <p class="text-gray-300 leading-relaxed">
+        <code class="inline">watch-expo</code> 和定制 ROM 团队通过一个叫
+        <code class="inline">LauncherBridge</code> 的 AAR 对接。
+        这里<strong class="text-white">四方都要保持一致</strong>——任一方变动而其他三方没跟上，
+        JS 调原生就会静默拿 <code class="inline">undefined</code>。
+      </p>
+
+      <h3 class="text-white font-semibold mb-3 mt-5">它审查的四方</h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="bg-slate-800/40 rounded-lg p-4 border border-slate-700/50">
+          <div class="text-xs text-indigo-400 mb-1">① 原生 AAR</div>
+          <div class="text-sm text-gray-400">硬件方维护的二进制，看不见内部</div>
+        </div>
+        <div class="bg-slate-800/40 rounded-lg p-4 border border-slate-700/50">
+          <div class="text-xs text-indigo-400 mb-1">② TS 类型声明</div>
+          <div class="text-sm text-gray-400"><code class="inline">types/launcher-bridge.d.ts</code></div>
+        </div>
+        <div class="bg-slate-800/40 rounded-lg p-4 border border-slate-700/50">
+          <div class="text-xs text-indigo-400 mb-1">③ JS Hook 包装</div>
+          <div class="text-sm text-gray-400"><code class="inline">hooks/useLauncherBridge.ts</code> 等</div>
+        </div>
+        <div class="bg-slate-800/40 rounded-lg p-4 border border-slate-700/50">
+          <div class="text-xs text-indigo-400 mb-1">④ 设计文档</div>
+          <div class="text-sm text-gray-400">硬件方接口文档 + 我们的对接清单</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card rounded-2xl p-6 mb-4">
+      <h3 class="text-white font-semibold mb-3">它专门盯几个"会卡死设备"的坑</h3>
+      <ul class="space-y-2 text-gray-400 text-sm">
+        <li>· <strong class="text-gray-200">AIDL 前置缺失</strong>——
+          标注"需先连接 Service"的方法在 <code class="inline">connectLauncherService()</code> 成功前被调，
+          抛 <code class="inline">SERVICE_NOT_CONNECTED</code></li>
+        <li>· <strong class="text-gray-200">事件没解注册</strong>——
+          组件 unmount 时漏调 <code class="inline">unregister*Listener</code>，
+          硬件方电量被吃</li>
+        <li>· <strong class="text-gray-200">触摸禁用没兜底恢复</strong>——
+          <code class="inline">setTouchEnabled(false)</code> 之后任何退出路径漏了 enable
+          → <strong class="text-yellow-300">设备卡死，必须重启</strong></li>
+        <li>· <strong class="text-gray-200">错误码字符串对不齐</strong>——
+          d.ts 注释的 throws code 和 hook catch 的 code 字符串不一致，
+          catch 永远进不去对应分支</li>
+        <li>· <strong class="text-gray-200">环境检测漏做</strong>——
+          没用 <code class="inline">isLauncherEnv()</code> 兜底，
+          非定制设备调原生直接崩</li>
+      </ul>
+    </div>
+
+    <div class="card rounded-2xl p-6 mb-4">
+      <h3 class="text-white font-semibold mb-3">怎么用</h3>
+      <div class="quote-block mb-3">
+        <p class="text-gray-200">
+          💬 "让 <code class="inline">hardware-bridge-reviewer</code> 审一下桥接层"
+        </p>
+      </div>
+      <p class="text-gray-400 text-sm">
+        主 Claude 看到关键词自动派遣。subagent 在<strong class="text-white">独立的上下文</strong>里：
+        跑 git diff、grep 符号、读文档、对照清单，最后吐回一份结构化报告。
+        主对话的上下文窗口不被审查中间过程污染。
+      </p>
+    </div>
+
+    <!-- 基线扫描结果 -->
+    <div class="card rounded-2xl p-6 mb-4">
+      <h3 class="text-white font-semibold mb-4">第一次跑的实际产出</h3>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
+        <div class="bg-slate-800/40 rounded-xl p-5 border border-slate-700/50">
+          <div class="flex items-center justify-between mb-2">
+            <span class="pill pill-red">🔴 严重</span>
+            <span class="text-3xl font-bold text-red-300">3</span>
+          </div>
+          <div class="text-sm text-gray-400">违反项目硬规则 / 状态机错误 / 资源泄漏</div>
+        </div>
+        <div class="bg-slate-800/40 rounded-xl p-5 border border-slate-700/50">
+          <div class="flex items-center justify-between mb-2">
+            <span class="pill pill-yellow">🟡 可能脱节</span>
+            <span class="text-3xl font-bold text-yellow-300">5</span>
+          </div>
+          <div class="text-sm text-gray-400">需人工和硬件方对齐 / 边界场景脆弱</div>
+        </div>
+        <div class="bg-slate-800/40 rounded-xl p-5 border border-slate-700/50">
+          <div class="flex items-center justify-between mb-2">
+            <span class="pill pill-green">🟢 已对齐</span>
+            <span class="text-3xl font-bold text-green-300">4</span>
+          </div>
+          <div class="text-sm text-gray-400">方法名 / 事件名 / 错误码 / 文档引用</div>
+        </div>
+      </div>
+
+      <h4 class="text-white font-semibold mb-3 mt-5 text-sm">🔴 三个严重问题摘录</h4>
+      <div class="space-y-3">
+        <div class="border-l-2 border-green-400 pl-4 opacity-80">
+          <div class="flex items-center gap-2 mb-1">
+            <div class="text-red-300 font-medium text-sm line-through decoration-green-400/60">① 伪造 IMEI 兜底</div>
+            <span class="pill pill-green">已修复</span>
+          </div>
+          <div class="text-gray-400 text-xs mb-2">
+            位置：<code class="inline">hooks/useLauncherBridge.ts:55-61</code>
+          </div>
+          <div class="text-gray-300 text-sm leading-relaxed">
+            <code class="inline">getIMEI</code> 失败时把 IMEI 兜底成硬编码字符串
+            <code class="inline">"3333333333333333"</code>，然后流入所有上报请求。
+            这<strong class="text-red-300">直接违反 CLAUDE.md 第 9 条</strong>（"不要伪造设备标识上报后端"）。
+          </div>
+        </div>
+        <div class="border-l-2 border-green-400 pl-4 opacity-80">
+          <div class="flex items-center gap-2 mb-1">
+            <div class="text-red-300 font-medium text-sm line-through decoration-green-400/60">② store 初值反了</div>
+            <span class="pill pill-green">已修复</span>
+          </div>
+          <div class="text-gray-400 text-xs mb-2">
+            位置：<code class="inline">stores/launcherStore.ts:21</code> 和 <code class="inline">hooks/useLauncherBridge.ts:178</code>
+          </div>
+          <div class="text-gray-300 text-sm leading-relaxed">
+            <code class="inline">connected</code> 初值是 <code class="inline">true</code>（应该是 false），导致
+            <code class="inline">useBackKeyListener</code> 在 service 还没连上时就尝试注册，
+            被 try/catch 吞掉 log 后<strong class="text-red-300">永远不会重试</strong>。
+            生产环境靠 IMEI gate 间接遮蔽了这个 bug，非常脆弱。
+          </div>
+        </div>
+        <div class="border-l-2 border-red-400 pl-4">
+          <div class="text-red-300 font-medium mb-1 text-sm">③ 监听器 cleanup 时序</div>
+          <div class="text-gray-400 text-xs mb-2">
+            位置：<code class="inline">hooks/useLauncherBridge.ts:171-177</code> 等三处
+          </div>
+          <div class="text-gray-300 text-sm leading-relaxed">
+            <code class="inline">register*Listener</code> 是 async，但 cleanup 是同步的。
+            快速挂载/卸载时 cleanup 可能在 register Promise resolve 之前就触发，
+            导致<strong class="text-red-300">监听器泄漏</strong>。
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 主会话角色 -->
+    <div class="card rounded-2xl p-6">
+      <h3 class="text-white font-semibold mb-3">主会话拿到报告后的角色</h3>
+      <p class="text-gray-300 text-sm leading-relaxed mb-3">
+        subagent <strong class="text-white">只诊断、不动手</strong>。主对话拿到报告后由用户决定：
+        优先级排序、辨别误报、确定修复方案。
+      </p>
+      <div class="quote-block">
+        <p class="text-gray-300 text-sm">
+          这次审查里 subagent 报告自己"疑似遇到 prompt injection"——
+          实际上是我们 plugin 系统的合法说明。主会话识别出来，
+          告诉用户"这是误判"。<strong class="text-white">人 + 自动化 + 主对话</strong>三层把关。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 第二个 subagent: RTM Flow Tracer -->
+  <section class="mb-10">
+    <div class="flex items-baseline mb-4">
+      <span class="text-5xl font-bold num-badge mr-4">05</span>
+      <h2 class="text-2xl font-semibold text-white">第二个 subagent：RTM 消息流追踪员</h2>
+    </div>
+    <div class="card rounded-2xl p-6 mb-4">
+      <p class="text-gray-300 mb-4 leading-relaxed">
+        硬件桥接审完之后，我们顺手又建了一个 <code class="inline">rtm-flow-tracer</code>。
+        盯的是另一种"容易静默崩"的场景：<strong class="text-white">后端推消息，前端没收到 / 收到没反应</strong>。
+      </p>
+
+      <h3 class="text-white font-semibold mb-3 mt-5">它追的链路</h3>
+      <pre>后端发消息  <span class="text-gray-500">(无文档 / 约定俗成 ← 真值源在后端同学脑子里)</span>
+     ↓
+① <span class="text-cyan-300">types/rtmService.ts</span>      RtmMessageType 枚举 + Data 接口
+     ↓
+② <span class="text-cyan-300">service/rtmService.ts</span>    连接 / 解析原始消息
+     ↓
+③ <span class="text-cyan-300">hooks/useRtmMessage.ts</span>   dispatcher：按 messageType 路由
+     ↓
+④ <span class="text-cyan-300">hooks/use{X}Handler.ts</span>   每个消息类型一个 handler
+     ↓
+⑤ <span class="text-cyan-300">业务消费方</span>             store / 页面 / 路由跳转</pre>
+
+      <div class="quote-block mt-4">
+        <p class="text-gray-300 text-sm">
+          这条链有 5 环。任意一环和上下游对不齐 →
+          <strong class="text-yellow-300">dispatcher 路由不到 handler</strong>、
+          <strong class="text-yellow-300">handler 拿到 undefined</strong>、
+          <strong class="text-yellow-300">业务永远不触发</strong>。
+          TypeScript 不报错，运行时也不崩，就是"看起来没反应"。最难查的那类 bug。
+        </p>
+      </div>
+    </div>
+
+    <div class="card rounded-2xl p-6 mb-4">
+      <h3 class="text-white font-semibold mb-3">它专门盯几个"会静默崩"的坑</h3>
+      <ul class="space-y-2 text-gray-400 text-sm">
+        <li>· <strong class="text-gray-200">枚举值字符串和后端口径对不齐</strong>——
+          <code class="inline">"case_publish"</code> 改成 <code class="inline">"casePublish"</code>，
+          类型不会报错，dispatcher 直接路由不到</li>
+        <li>· <strong class="text-gray-200">孤儿枚举</strong>——
+          ① 声明了新类型，但没人写 handler，消息到达即丢弃</li>
+        <li>· <strong class="text-gray-200">裸字符串订阅</strong>——
+          <code class="inline">useRtmMessage("case_publish", ...)</code>
+          绕过类型检查，重命名时漏改</li>
+        <li>· <strong class="text-gray-200">handler 没挂在根布局</strong>——
+          挂在子页面会随路由卸载，消息漏</li>
+        <li>· <strong class="text-gray-200">顶层 timeStamp vs data 内 timeStamp 混用</strong>——
+          WebView refreshKey 不变，案例发布"看起来没反应"</li>
+        <li>· <strong class="text-gray-200">handler 不幂等</strong>——
+          RTM 补发同条消息时重复跳路由 / 重复弹窗</li>
+      </ul>
+    </div>
+
+    <div class="card rounded-2xl p-6 mb-4">
+      <h3 class="text-white font-semibold mb-3">怎么用</h3>
+      <div class="quote-block mb-3">
+        <p class="text-gray-200">
+          💬 "<code class="inline">rtm-flow-tracer</code> 看一下后端把 case_publish 改成 casePublish 之后还需要改什么"
+        </p>
+      </div>
+      <p class="text-gray-400 text-sm">
+        它会自动 grep 全仓所有出现位置、串完整条链路、给一个"哪几环需要跟着改"的清单。
+        比人肉翻 5 个文件靠谱得多。
+      </p>
+    </div>
+
+    <!-- 基线扫描结果 -->
+    <div class="card rounded-2xl p-6 mb-4">
+      <h3 class="text-white font-semibold mb-4">基线扫描：当前 RTM 链路体检结果</h3>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
+        <div class="bg-slate-800/40 rounded-xl p-5 border border-slate-700/50">
+          <div class="flex items-center justify-between mb-2">
+            <span class="pill pill-red">🔴 严重</span>
+            <span class="text-3xl font-bold text-red-300">0</span>
+          </div>
+          <div class="text-sm text-gray-400">链路本身没有断点</div>
+        </div>
+        <div class="bg-slate-800/40 rounded-xl p-5 border border-slate-700/50">
+          <div class="flex items-center justify-between mb-2">
+            <span class="pill pill-yellow">🟡 可能脱节</span>
+            <span class="text-3xl font-bold text-yellow-300">4</span>
+          </div>
+          <div class="text-sm text-gray-400">+ 2 个幂等性专项备注</div>
+        </div>
+        <div class="bg-slate-800/40 rounded-xl p-5 border border-slate-700/50">
+          <div class="flex items-center justify-between mb-2">
+            <span class="pill pill-green">🟢 已对齐</span>
+            <span class="text-3xl font-bold text-green-300">5</span>
+          </div>
+          <div class="text-sm text-gray-400">枚举/订阅/挂载 全无孤儿</div>
+        </div>
+      </div>
+
+      <h4 class="text-white font-semibold mb-3 mt-5 text-sm">最值得关注的 3 件事</h4>
+      <div class="space-y-3">
+        <div class="border-l-2 border-yellow-400 pl-4">
+          <div class="text-yellow-300 font-medium mb-1 text-sm">① 订阅会随父组件 re-render 抖动</div>
+          <div class="text-gray-400 text-xs mb-2">
+            位置：<code class="inline">hooks/useRtmMessage.ts:19-22</code>
+          </div>
+          <div class="text-gray-300 text-sm leading-relaxed">
+            <code class="inline">[messageType, handler]</code> 配合上层未 memo 的内联 handler，
+            每次根布局 re-render 都 unsubscribe→resubscribe。理论上 RTM native 线程消息
+            <strong class="text-yellow-300">有极窄窗口可能丢消息</strong>，需打点验证。
+          </div>
+        </div>
+        <div class="border-l-2 border-yellow-400 pl-4">
+          <div class="text-yellow-300 font-medium mb-1 text-sm">② 两个 handler 没有字段防御</div>
+          <div class="text-gray-400 text-xs mb-2">
+            位置：<code class="inline">useVersionUpdateHandler.ts</code> / <code class="inline">useClassDetailHandler.ts</code>
+          </div>
+          <div class="text-gray-300 text-sm leading-relaxed">
+            异常 payload 会让"静默失败"——比如老师以为下课了，
+            学生端 <code class="inline">classAction</code> 是 undefined，
+            <strong class="text-yellow-300">stage 静默卡住，锁屏不退</strong>。
+            收益高、风险低的小改动。
+          </div>
+        </div>
+        <div class="border-l-2 border-yellow-400 pl-4">
+          <div class="text-yellow-300 font-medium mb-1 text-sm">③ 幂等性依赖后端约定</div>
+          <div class="text-gray-400 text-xs mb-2">
+            位置：<code class="inline">CasePublishHandler</code> / <code class="inline">ClassDetailHandler</code>
+          </div>
+          <div class="text-gray-300 text-sm leading-relaxed">
+            后端如果重发同条消息，<code class="inline">CASE_PUBLISH</code> 会
+            <strong class="text-yellow-300">重复 router.push 叠栈</strong>，
+            <code class="inline">CLASS_DETAIL</code> 会让 WebView remount 闪一下。
+            需后端同学确认是否会重发。
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 链路完整性总表 -->
+    <div class="card rounded-2xl p-6">
+      <h3 class="text-white font-semibold mb-3">报告自动产出的「链路完整性总表」</h3>
+      <p class="text-gray-400 text-sm mb-4">
+        这张表是 SKILL 文件里规定的输出格式之一。主会话一眼能看完所有 messageType 的状态——
+        下次后端改一个字段，<strong class="text-white">重跑一次表能立刻 diff 出来</strong>。
+      </p>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs">
+          <thead>
+            <tr class="text-gray-400 border-b border-slate-700/50">
+              <th class="text-left py-2 px-2">枚举值</th>
+              <th class="text-left py-2 px-2">Handler</th>
+              <th class="text-left py-2 px-2">全局挂载</th>
+              <th class="text-left py-2 px-2">字段防御</th>
+              <th class="text-left py-2 px-2">状态</th>
+            </tr>
+          </thead>
+          <tbody class="text-gray-300">
+            <tr class="border-b border-slate-800/50">
+              <td class="py-2 px-2"><code class="inline">CASE_PUBLISH</code></td>
+              <td class="py-2 px-2">useCasePublishHandler</td>
+              <td class="py-2 px-2 text-green-300">✓</td>
+              <td class="py-2 px-2 text-green-300">有</td>
+              <td class="py-2 px-2">对齐</td>
+            </tr>
+            <tr class="border-b border-slate-800/50">
+              <td class="py-2 px-2"><code class="inline">VERSION_UPDATE</code></td>
+              <td class="py-2 px-2">useVersionUpdateHandler</td>
+              <td class="py-2 px-2 text-green-300">✓</td>
+              <td class="py-2 px-2 text-yellow-300">无</td>
+              <td class="py-2 px-2 text-yellow-300">建议补防御</td>
+            </tr>
+            <tr>
+              <td class="py-2 px-2"><code class="inline">CLASS_DETAIL</code></td>
+              <td class="py-2 px-2">useClassDetailHandler</td>
+              <td class="py-2 px-2 text-green-300">✓</td>
+              <td class="py-2 px-2 text-yellow-300">无</td>
+              <td class="py-2 px-2 text-yellow-300">建议补防御</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="mt-4 quote-block">
+        <p class="text-gray-300 text-sm">
+          相比硬件桥接审查的 <strong class="text-red-300">3 个 🔴</strong>，RTM 链路这次
+          <strong class="text-green-300">0 个 🔴</strong>，说明这条链整体设计是健康的。
+          subagent 的价值不只是抓 bug——<strong class="text-white">"扫完无严重问题"也是一份有价值的报告</strong>，
+          让团队对核心链路心里有底。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 06 还能复制到哪 -->
+  <section class="mb-10">
+    <div class="flex items-baseline mb-4">
+      <span class="text-5xl font-bold num-badge mr-4">06</span>
+      <h2 class="text-2xl font-semibold text-white">还能复制到哪些场景</h2>
+    </div>
+    <div class="card rounded-2xl p-6">
+      <p class="text-gray-300 mb-4 text-sm">
+        凡是<strong class="text-white">需要跨多个文件交叉核对、规则复杂、容易忘</strong>的场景，
+        都值得做成 subagent：
+      </p>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="bg-slate-800/40 rounded-lg p-4 border border-slate-700/50">
+          <div class="text-indigo-300 text-sm font-semibold mb-1">🔐 接口契约审查员</div>
+          <div class="text-gray-400 text-xs">apis/* 改动时，对照后端 swagger / mock 数据</div>
+        </div>
+        <div class="bg-slate-800/40 rounded-lg p-4 border border-slate-700/50">
+          <div class="text-indigo-300 text-sm font-semibold mb-1">📦 自更新链路审查员</div>
+          <div class="text-gray-400 text-xs">版本号 / 包名 / 静默安装 / OSS 路径一致性</div>
+        </div>
+        <div class="bg-slate-800/40 rounded-lg p-4 border border-slate-700/50">
+          <div class="text-indigo-300 text-sm font-semibold mb-1">🎨 视觉规范守门员</div>
+          <div class="text-gray-400 text-xs">新组件是否用了 rpx / 是否复用已有 components</div>
+        </div>
+        <div class="bg-slate-800/40 rounded-lg p-4 border border-slate-700/50">
+          <div class="text-indigo-300 text-sm font-semibold mb-1">🌍 国际化守门员</div>
+          <div class="text-gray-400 text-xs">新增 UI 文案是否进 i18n、key 是否被多语言文件齐覆盖</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 一句话总结 -->
+  <section class="card rounded-2xl p-8 text-center">
+    <div class="text-sm text-indigo-400 mb-2 tracking-wider">一句话总结</div>
+    <p class="text-2xl text-white font-medium leading-relaxed">
+      把"团队里最较真的那位同事的检查清单"<br/>
+      写成一个 markdown 文件，让 Claude 在你需要时<strong class="text-indigo-300">自动派一个分身去做</strong>。
+    </p>
+    <div class="mt-6 text-gray-400 text-sm">
+      成本：一次 30 分钟设计 SOP &nbsp;·&nbsp; 收益：每次改动都有人盯
+    </div>
+  </section>
+
+  <footer class="mt-12 pt-6 border-t border-slate-800 text-center text-xs text-gray-500">
+    Claude Code · Custom Subagent · watch-expo 实战案例
+  </footer>
+
+</div>
+
+</body>
+</html>

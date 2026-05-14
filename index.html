@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Claude Code 实践应用 · 团队分享</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .gradient-bg {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+  }
+  .card {
+    background: rgba(255, 255, 255, 0.04);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    transition: all 0.2s ease;
+  }
+  .card:hover {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(99, 102, 241, 0.4);
+    transform: translateY(-2px);
+  }
+  .card-disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .card-disabled:hover {
+    transform: none;
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+  .num-badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -1px;
+  }
+  .pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+  }
+  .pill-blue   { background: rgba(59, 130, 246, 0.15);  color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.3); }
+  .pill-purple { background: rgba(139, 92, 246, 0.15);  color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.3); }
+  .pill-green  { background: rgba(34, 197, 94, 0.15);   color: #86efac; border: 1px solid rgba(34, 197, 94, 0.3); }
+  .pill-gray   { background: rgba(148, 163, 184, 0.12); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.25); }
+  .pill-amber  { background: rgba(245, 158, 11, 0.15);  color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.3); }
+  .group-divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(99, 102, 241, 0.4), transparent);
+  }
+  .anchor-link {
+    color: #94a3b8;
+    transition: color 0.15s;
+  }
+  .anchor-link:hover {
+    color: #c4b5fd;
+  }
+  .read-arrow {
+    transition: transform 0.2s ease;
+  }
+  .card:hover .read-arrow {
+    transform: translateX(4px);
+  }
+  .star {
+    color: #fcd34d;
+  }
+</style>
+</head>
+<body class="gradient-bg text-slate-100 min-h-screen">
+
+<!-- Hero -->
+<section class="max-w-6xl mx-auto px-6 pt-20 pb-10">
+  <div class="text-center">
+    <span class="pill pill-purple mb-4">Team Sharing · 2026.05.11</span>
+    <h1 class="text-5xl md:text-6xl font-bold mt-5 mb-6 bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent leading-tight">
+      Claude Code 实践应用
+    </h1>
+    <p class="text-lg md:text-xl text-slate-400 max-w-2xl mx-auto leading-relaxed">
+      从 <span class="text-indigo-300">Why</span> 到 <span class="text-purple-300">How</span> 到 <span class="text-pink-300">落地</span><br/>
+      一条完整的团队上手路径
+    </p>
+  </div>
+</section>
+
+<!-- 锚点导航 -->
+<section class="max-w-6xl mx-auto px-6 pb-12">
+  <div class="flex flex-wrap justify-center gap-3 text-sm">
+    <a href="#group-intro" class="anchor-link px-4 py-2 rounded-lg border border-white/10 hover:border-indigo-400/40">① 入门篇</a>
+    <a href="#group-extend" class="anchor-link px-4 py-2 rounded-lg border border-white/10 hover:border-indigo-400/40">② 进阶扩展篇</a>
+    <a href="#group-practice" class="anchor-link px-4 py-2 rounded-lg border border-white/10 hover:border-indigo-400/40">③ 项目实战篇</a>
+  </div>
+</section>
+
+<!-- ===== 分组一：入门篇 ===== -->
+<section id="group-intro" class="max-w-6xl mx-auto px-6 py-8 scroll-mt-8">
+  <div class="flex items-center gap-4 mb-2">
+    <span class="pill pill-blue">入门篇 · Why & What</span>
+  </div>
+  <h2 class="text-2xl md:text-3xl font-bold mb-1 text-slate-100">先看工作流，再认工具</h2>
+  <p class="text-slate-400 mb-8">先用一个实战故事让你看见 AI 进入开发链路后的样子，再回过头来理解 Claude Code 这个工具本身。</p>
+
+  <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+
+    <!-- 01 新增 · 开胃菜 -->
+    <a href="traditional-vs-ai-flow.html" class="card rounded-2xl p-6 block ring-1 ring-amber-400/30">
+      <div class="flex items-start justify-between mb-4">
+        <span class="num-badge">01</span>
+        <span class="pill pill-amber"><span class="star">★</span> 开胃菜</span>
+      </div>
+      <h3 class="text-lg font-semibold mb-2 text-slate-100">传统开发 vs AI 开发流程</h3>
+      <p class="text-sm text-slate-400 leading-relaxed mb-4">以 watch-expo 实战为样本，先看 AI 真正进入开发链路后每一步沉淀了什么、为什么是复利。</p>
+      <div class="flex items-center text-amber-300 text-sm font-medium">
+        阅读 <span class="read-arrow ml-1">→</span>
+      </div>
+    </a>
+
+    <!-- 02 -->
+    <a href="why-cli.html" class="card rounded-2xl p-6 block">
+      <div class="flex items-start justify-between mb-4">
+        <span class="num-badge">02</span>
+      </div>
+      <h3 class="text-lg font-semibold mb-2 text-slate-100">为什么选 Claude Code CLI</h3>
+      <p class="text-sm text-slate-400 leading-relaxed mb-4">客户端、插件、CLI 三种形态对比，讲清 CLI 的工程化优势。</p>
+      <div class="flex items-center text-indigo-300 text-sm font-medium">
+        阅读 <span class="read-arrow ml-1">→</span>
+      </div>
+    </a>
+
+    <!-- 03 -->
+    <a href="basic-commands.html" class="card rounded-2xl p-6 block">
+      <div class="flex items-start justify-between mb-4">
+        <span class="num-badge">03</span>
+      </div>
+      <h3 class="text-lg font-semibold mb-2 text-slate-100">基本命令与核心功能速览</h3>
+      <p class="text-sm text-slate-400 leading-relaxed mb-4">斜杠命令、<code class="text-indigo-300">!</code> <code class="text-indigo-300">@</code> 前缀、权限模式、常用快捷键。</p>
+      <div class="flex items-center text-indigo-300 text-sm font-medium">
+        阅读 <span class="read-arrow ml-1">→</span>
+      </div>
+    </a>
+
+  </div>
+</section>
+
+<div class="max-w-6xl mx-auto px-6"><div class="group-divider my-8"></div></div>
+
+<!-- ===== 分组二：进阶扩展篇 ===== -->
+<section id="group-extend" class="max-w-6xl mx-auto px-6 py-8 scroll-mt-8">
+  <div class="flex items-center gap-4 mb-2">
+    <span class="pill pill-purple">进阶扩展篇 · How to Extend</span>
+    <span class="pill pill-amber"><span class="star">★</span> 重点</span>
+  </div>
+  <h2 class="text-2xl md:text-3xl font-bold mb-1 text-slate-100">让 Claude 长出你团队需要的能力</h2>
+  <p class="text-slate-400 mb-8">项目记忆、外部工具、上下文管理、可委派的 Agent —— 决定 Claude Code 能走多远的关键四件套。</p>
+
+  <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+
+    <!-- 04 重点 -->
+    <a href="claude-md-memory.html" class="card rounded-2xl p-6 block ring-1 ring-amber-400/30">
+      <div class="flex items-start justify-between mb-4">
+        <span class="num-badge">04</span>
+        <span class="pill pill-amber"><span class="star">★</span> 重点篇</span>
+      </div>
+      <h3 class="text-lg font-semibold mb-2 text-slate-100">CLAUDE.md 与项目记忆</h3>
+      <p class="text-sm text-slate-400 leading-relaxed mb-4">项目级 CLAUDE.md 写法、auto memory 机制、团队落地最佳实践。</p>
+      <div class="flex items-center text-amber-300 text-sm font-medium">
+        阅读 · 主讲篇 <span class="read-arrow ml-1">→</span>
+      </div>
+    </a>
+
+    <!-- 05 重点 -->
+    <a href="context-management.html" class="card rounded-2xl p-6 block ring-1 ring-amber-400/30">
+      <div class="flex items-start justify-between mb-4">
+        <span class="num-badge">05</span>
+        <span class="pill pill-amber"><span class="star">★</span> 重点</span>
+      </div>
+      <h3 class="text-lg font-semibold mb-2 text-slate-100">为什么 Claude 会突然变笨</h3>
+      <p class="text-sm text-slate-400 leading-relaxed mb-4">上下文衰减的物理原因，与省 / 隔离 / 沉淀三件套对治方案——紧贴 #04 项目记忆。</p>
+      <div class="flex items-center text-amber-300 text-sm font-medium">
+        阅读 <span class="read-arrow ml-1">→</span>
+      </div>
+    </a>
+
+    <!-- 06 -->
+    <a href="mcp-server.html" class="card rounded-2xl p-6 block">
+      <div class="flex items-start justify-between mb-4">
+        <span class="num-badge">06</span>
+      </div>
+      <h3 class="text-lg font-semibold mb-2 text-slate-100">MCP Server 集成</h3>
+      <p class="text-sm text-slate-400 leading-relaxed mb-4">接入 context7 / telegram / drive 等外部能力，扩展 Claude 边界。</p>
+      <div class="flex items-center text-indigo-300 text-sm font-medium">
+        阅读 <span class="read-arrow ml-1">→</span>
+      </div>
+    </a>
+
+    <!-- 07 -->
+    <a href="subagent-share.html" class="card rounded-2xl p-6 block">
+      <div class="flex items-start justify-between mb-4">
+        <span class="num-badge">07</span>
+      </div>
+      <h3 class="text-lg font-semibold mb-2 text-slate-100">Subagent 是什么</h3>
+      <p class="text-sm text-slate-400 leading-relaxed mb-4">概念教程、内置 5 类 subagent、与 Skill 的区别。</p>
+      <div class="flex items-center text-indigo-300 text-sm font-medium">
+        阅读 <span class="read-arrow ml-1">→</span>
+      </div>
+    </a>
+
+  </div>
+</section>
+
+<div class="max-w-6xl mx-auto px-6"><div class="group-divider my-8"></div></div>
+
+<!-- ===== 分组三：项目实战篇 ===== -->
+<section id="group-practice" class="max-w-6xl mx-auto px-6 py-8 scroll-mt-8">
+  <div class="flex items-center gap-4 mb-2">
+    <span class="pill pill-green">项目实战篇 · Practice</span>
+  </div>
+  <h2 class="text-2xl md:text-3xl font-bold mb-1 text-slate-100">把它真正用在一个项目里</h2>
+  <p class="text-slate-400 mb-8">以 <code class="text-emerald-300">watch-expo</code> 为例：一个端到端工作流实战 + 一份数据回顾报告，看 Claude Code 怎么进入真实工作流。</p>
+
+  <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+
+    <!-- 08 自定义 Subagent 实战 -->
+    <a href="custom-subagent-case.html" class="card rounded-2xl p-6 block">
+      <div class="flex items-start justify-between mb-4">
+        <span class="num-badge">08</span>
+      </div>
+      <h3 class="text-lg font-semibold mb-2 text-slate-100">自定义 Subagent 实战案例</h3>
+      <p class="text-sm text-slate-400 leading-relaxed mb-4">承接 #07 概念——硬件桥接审查员、RTM 流追踪员两个 subagent 的设计与落地。</p>
+      <div class="flex items-center text-indigo-300 text-sm font-medium">
+        阅读 <span class="read-arrow ml-1">→</span>
+      </div>
+    </a>
+
+    <!-- 09 Superpowers 工作流实战 · ★ 端到端 -->
+    <a href="superpowers-workflow-practice.html" class="card rounded-2xl p-6 block ring-1 ring-amber-400/30">
+      <div class="flex items-start justify-between mb-4">
+        <span class="num-badge">09</span>
+        <span class="pill pill-amber"><span class="star">★</span> 端到端</span>
+      </div>
+      <h3 class="text-lg font-semibold mb-2 text-slate-100">Superpowers 工作流实战：双方案并行落地</h3>
+      <p class="text-sm text-slate-400 leading-relaxed mb-4">一次需求的端到端实操——从"还没想清楚"到 3 条远端分支并存：brainstorming → spec → 3 份 plan → worktree → 并行 subagent。</p>
+      <div class="flex items-center text-amber-300 text-sm font-medium">
+        阅读 <span class="read-arrow ml-1">→</span>
+      </div>
+    </a>
+
+    <!-- 10 watch-expo 项目回顾报告（浅色）-->
+    <a href="watch-expo-insights.html" class="card rounded-2xl p-6 block">
+      <div class="flex items-start justify-between mb-4">
+        <span class="num-badge">10</span>
+        <div class="flex flex-col items-end gap-1">
+            <span class="pill pill-gray text-[10px]">报告页 · 浅色</span>
+        </div>
+      </div>
+      <h3 class="text-lg font-semibold mb-2 text-slate-100">watch-expo 项目回顾报告</h3>
+      <p class="text-sm text-slate-400 leading-relaxed mb-4">67 个 commit、5 大主题、问题阻力 + "让 AI 教你用 AI" 定期复盘方法。</p>
+      <div class="flex items-center text-indigo-300 text-sm font-medium">
+        阅读 <span class="read-arrow ml-1">→</span>
+      </div>
+    </a>
+
+  </div>
+</section>
+
+<!-- ===== 底部说明 ===== -->
+<section class="max-w-6xl mx-auto px-6 py-16">
+  <div class="card rounded-2xl p-8">
+    <h3 class="text-xl font-semibold mb-4 text-slate-100">关于本次分享</h3>
+    <ul class="space-y-2 text-slate-400 text-sm leading-relaxed">
+      <li><span class="text-indigo-300 font-medium">推荐阅读顺序：</span>按编号 01 → 11 顺序阅读，先建立认知，再扩展能力，最后看实战。</li>
+      <li><span class="text-indigo-300 font-medium">重点篇目：</span>01《传统 vs AI 开发流程》是开胃菜；04《CLAUDE.md 与项目记忆》是团队落地的基石；05《为什么 Claude 会变笨》是底层原理；09《Superpowers 工作流实战》串起 spec/plan/worktree/并行 subagent 的端到端样例。</li>
+      <li><span class="text-indigo-300 font-medium">视觉提示：</span>10《watch-expo 回顾报告》为独立报告页，采用浅色风格，其余页面统一深色科技风。</li>
+      <li><span class="text-indigo-300 font-medium">阅读节奏：</span>按编号顺序阅读体验最佳，每页底部有上下篇导航。</li>
+    </ul>
+  </div>
+
+  <div class="text-center mt-10 text-slate-500 text-xs">
+    Claude Code 实践应用 · Team Sharing · 2026.05.11
+  </div>
+</section>
+
+</body>
+</html>

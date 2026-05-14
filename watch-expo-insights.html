@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>watch-expo 项目使用洞察</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; background: #f8fafc; color: #334155; line-height: 1.7; padding: 48px 24px; }
+    .container { max-width: 880px; margin: 0 auto; }
+    h1 { font-size: 32px; font-weight: 700; color: #0f172a; margin-bottom: 8px; }
+    h2 { font-size: 20px; font-weight: 600; color: #0f172a; margin-top: 48px; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid #e2e8f0; }
+    h3 { font-size: 16px; font-weight: 600; color: #0f172a; margin-top: 20px; margin-bottom: 10px; }
+    .subtitle { color: #64748b; font-size: 15px; margin-bottom: 24px; }
+    .nav-toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 32px 0; padding: 16px; background: white; border-radius: 8px; border: 1px solid #e2e8f0; }
+    .nav-toc a { font-size: 12px; color: #64748b; text-decoration: none; padding: 6px 12px; border-radius: 6px; background: #f1f5f9; transition: all 0.15s; }
+    .nav-toc a:hover { background: #e2e8f0; color: #334155; }
+    .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px; padding: 24px 0; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; }
+    .stat { text-align: center; }
+    .stat-value { font-size: 26px; font-weight: 700; color: #0f172a; }
+    .stat-label { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px; }
+    .at-a-glance { background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); border: 1px solid #f59e0b; border-radius: 12px; padding: 24px; margin-bottom: 32px; }
+    .glance-title { font-size: 16px; font-weight: 700; color: #92400e; margin-bottom: 16px; }
+    .glance-section { font-size: 14px; color: #78350f; line-height: 1.7; margin-bottom: 12px; }
+    .glance-section:last-child { margin-bottom: 0; }
+    .glance-section strong { color: #92400e; }
+    .area-card { background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 18px; margin-bottom: 12px; }
+    .area-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px; }
+    .area-name { font-weight: 600; font-size: 15px; color: #0f172a; }
+    .area-count { font-size: 12px; color: #64748b; background: #f1f5f9; padding: 3px 10px; border-radius: 4px; }
+    .area-desc { font-size: 14px; color: #475569; line-height: 1.6; }
+    .area-commits { margin-top: 8px; font-size: 12px; color: #94a3b8; font-family: ui-monospace, SFMono-Regular, monospace; }
+    .narrative { background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 22px; margin-bottom: 20px; }
+    .narrative p { margin-bottom: 14px; font-size: 14px; color: #475569; }
+    .narrative p:last-child { margin-bottom: 0; }
+    .key-insight { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 14px 18px; margin-top: 16px; font-size: 14px; color: #166534; }
+    .key-insight strong { color: #14532d; }
+    .big-win { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 18px; margin-bottom: 12px; }
+    .big-win-title { font-weight: 600; font-size: 15px; color: #166534; margin-bottom: 8px; }
+    .big-win-desc { font-size: 14px; color: #15803d; line-height: 1.6; }
+    .friction-category { background: #fef2f2; border: 1px solid #fca5a5; border-radius: 8px; padding: 18px; margin-bottom: 12px; }
+    .friction-title { font-weight: 600; font-size: 15px; color: #991b1b; margin-bottom: 6px; }
+    .friction-desc { font-size: 13px; color: #7f1d1d; margin-bottom: 12px; line-height: 1.6; }
+    .friction-examples { margin: 0 0 0 20px; font-size: 13px; color: #334155; }
+    .friction-examples li { margin-bottom: 4px; line-height: 1.5; }
+    .horizon-card { background: linear-gradient(135deg, #faf5ff 0%, #f5f3ff 100%); border: 1px solid #c4b5fd; border-radius: 8px; padding: 18px; margin-bottom: 12px; }
+    .horizon-title { font-weight: 600; font-size: 15px; color: #5b21b6; margin-bottom: 8px; }
+    .horizon-possible { font-size: 14px; color: #334155; margin-bottom: 10px; line-height: 1.6; }
+    .horizon-tip { font-size: 13px; color: #6b21a8; background: rgba(255,255,255,0.65); padding: 10px 14px; border-radius: 4px; line-height: 1.5; }
+    .pattern-card { background: #f0f9ff; border: 1px solid #7dd3fc; border-radius: 8px; padding: 18px; margin-bottom: 12px; }
+    .pattern-title { font-weight: 600; font-size: 15px; color: #0c4a6e; margin-bottom: 6px; }
+    .pattern-summary { font-size: 14px; color: #075985; margin-bottom: 8px; line-height: 1.6; }
+    .pattern-detail { font-size: 13px; color: #334155; line-height: 1.6; }
+    .bar-row { display: flex; align-items: center; margin-bottom: 8px; gap: 8px; }
+    .bar-label { width: 130px; font-size: 12px; color: #475569; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bar-track { flex: 1; height: 8px; background: #f1f5f9; border-radius: 3px; }
+    .bar-fill { height: 100%; border-radius: 3px; background: linear-gradient(90deg, #3b82f6, #6366f1); }
+    .bar-value { width: 60px; font-size: 11px; font-weight: 500; color: #64748b; text-align: right; }
+    .session-table { width: 100%; border-collapse: collapse; font-size: 13px; background: white; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; }
+    .session-table th { text-align: left; padding: 10px 12px; background: #f8fafc; color: #475569; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.3px; border-bottom: 1px solid #e2e8f0; }
+    .session-table td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; color: #334155; vertical-align: top; }
+    .session-table tr:last-child td { border-bottom: none; }
+    .session-table .num { text-align: right; font-family: ui-monospace, SFMono-Regular, monospace; color: #64748b; }
+    .footer { margin-top: 60px; padding-top: 24px; border-top: 1px solid #e2e8f0; color: #94a3b8; font-size: 12px; text-align: center; }
+    code { font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace; font-size: 12px; background: #f1f5f9; padding: 1px 6px; border-radius: 3px; color: #334155; }
+    .timeline { position: relative; padding-left: 20px; border-left: 2px solid #e2e8f0; }
+    .timeline-item { position: relative; padding-bottom: 16px; }
+    .timeline-item::before { content: ''; position: absolute; left: -27px; top: 4px; width: 10px; height: 10px; background: #6366f1; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 0 2px #e2e8f0; }
+    .timeline-date { font-size: 12px; font-weight: 600; color: #6366f1; margin-bottom: 4px; }
+    .timeline-content { font-size: 13px; color: #475569; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>watch-expo 项目使用洞察</h1>
+    <p class="subtitle">基于 17 个真实 session 与 67 次 commit 的人工复盘 · 2026-04-08 ~ 2026-05-06</p>
+
+    <div class="nav-toc">
+      <a href="#glance">速览</a>
+      <a href="#areas">主题分布</a>
+      <a href="#timeline">时间线</a>
+      <a href="#sessions">关键 Session</a>
+      <a href="#style">协作风格</a>
+      <a href="#wins">做得漂亮的事</a>
+      <a href="#friction">阻力分析</a>
+      <a href="#patterns">使用建议</a>
+      <a href="#horizon">展望</a>
+      <a href="#meta">让 AI 教你用 AI</a>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat"><div class="stat-value">17</div><div class="stat-label">Sessions</div></div>
+      <div class="stat"><div class="stat-value">67</div><div class="stat-label">Commits</div></div>
+      <div class="stat"><div class="stat-value">~7,100</div><div class="stat-label">新增行数</div></div>
+      <div class="stat"><div class="stat-value">60+</div><div class="stat-label">改动文件</div></div>
+    </div>
+
+    <div class="at-a-glance" id="glance">
+      <div class="glance-title">速览</div>
+      <div class="glance-section">
+        <strong>项目主线 ——</strong> 这一个月在 watch-expo 上的核心是<strong>整包 APK 自更新链路（下载 / 静默安装 / RTM 触发 / 版本上报）</strong>，以及<strong>上课场景的状态同步与锁屏体验</strong>。两条线一起占了大约 70% 的工作量。
+      </div>
+      <div class="glance-section">
+        <strong>做得好的 ——</strong> 与你在其它后台项目「先开干、再纠错」的风格不同，watch-expo 上的工作流是<strong>规划驱动 + 文档先行 + 小步提交</strong>：单 session 多次 ExitPlanMode、`docs/` 同步更新、67 次 commit 里大量 `fix:`/`chore:` 微调，contract 在动手前已被你确认清楚。
+      </div>
+      <div class="glance-section">
+        <strong>需要注意的 ——</strong> 长 session 偏多（最长 12,668 分钟），副作用是任务列表会被反复重置，部分阶段成果只散落在 commit message 里。原生桥接（LauncherBridge / 触摸禁用 / 静默安装）的「降级 vs. 必然可用」边界在文档里已写明，但代码里仍有零星地方依赖隐式假设。
+      </div>
+      <div class="glance-section">
+        <strong>下一步 ——</strong> 自更新链路已经从 demo 阶段走到了带超时兜底、状态机内聚、错误友好提示的成熟形态；接下来的杠杆更可能在「传感器 demo → 业务化封装」与「上课场景多 RTM 任务调度统一」上。
+      </div>
+    </div>
+
+    <h2 id="areas">主题分布</h2>
+    <p class="subtitle">按工作量排序，括号内为对应的代表性 commit。</p>
+
+    <div class="area-card">
+      <div class="area-header">
+        <span class="area-name">1. 自更新链路（APK 下载 + 静默安装 + RTM + 版本上报）</span>
+        <span class="area-count">最大头 · 4-17 → 4-30</span>
+      </div>
+      <div class="area-desc">
+        从 <code>apk-download-demo</code> 切到正式版本更新模块，逐步加上语义化版本比较、状态机内聚、5 分钟下载超时兜底、错误友好提示、APK 私有缓存路径、<code>remindNextDay</code> 由前端调。是这段时间最连贯的一条主线。
+      </div>
+      <div class="area-commits">
+        56218aa · 0fbd45d · c7fa678 · a6b3e7c · 4d9a1c9 · 5c14124 · 7a76ac4 · ce214bc · cc1e7ed
+      </div>
+    </div>
+
+    <div class="area-card">
+      <div class="area-header">
+        <span class="area-name">2. 上课场景状态同步 / 锁屏 / RTM</span>
+        <span class="area-count">第二主线 · 4-21 → 4-30</span>
+      </div>
+      <div class="area-desc">
+        课堂状态同步、上课锁屏、AI 课案例演示任务、冷启动兜底恢复触摸、<code>useClassBootReset</code> 等待 LauncherService 连接、WebView <code>refreshKey</code> 修复、上课场景下案例演示任务与发布案例优先级统一调度。
+      </div>
+      <div class="area-commits">
+        80ed230 · 7af2b7a · 412df0f · 67b4264 · 8047c78 · 8085024 · 6d65b76
+      </div>
+    </div>
+
+    <div class="area-card">
+      <div class="area-header">
+        <span class="area-name">3. 文档与协作规则</span>
+        <span class="area-count">贯穿全程</span>
+      </div>
+      <div class="area-desc">
+        新增 <code>AGENTS.md</code>、<code>/commit</code>、<code>/review-local</code> 斜杠命令；明确「项目只跑在定制安卓手表」的前提；四份 docs 同步实现；课堂状态同步文档合并；区分 <code>classStore.reset</code> 冷启动与运行时语义。
+      </div>
+      <div class="area-commits">
+        1b2abd9 · b0fcb95 · e8d55af · 4b123ea · 108ab4e · d2b2273 · 56b9394
+      </div>
+    </div>
+
+    <div class="area-card">
+      <div class="area-header">
+        <span class="area-name">4. 传感器 / 原生桥接（LauncherBridge）</span>
+        <span class="area-count">收尾 · 5-06</span>
+      </div>
+      <div class="area-desc">
+        传感器接口文档整理、<code>launcher-bridge</code> AAR 升级到 20260423；5-06 单 session 写完 1105 行的传感器 demo，覆盖硬件端给出的全部接口。
+      </div>
+      <div class="area-commits">
+        5cc8723 · 92d42dd · 343ba56
+      </div>
+    </div>
+
+    <div class="area-card">
+      <div class="area-header">
+        <span class="area-name">5. UI 细节修复</span>
+        <span class="area-count">穿插</span>
+      </div>
+      <div class="area-desc">
+        抽出 <code>NetworkOfflineDialog</code>、<code>DemoEntryButton</code>；UiPlayerView 内聚 debug 浮层；锁屏文案与设计稿对齐；<code>backButtonContainer</code> 样式修复；状态栏改透明；硬件返回键监听日志增强；图片 demo。
+      </div>
+      <div class="area-commits">
+        c40043a · 38ba8e8 · 8a0a2b8 · 9fd875b · b87210e · 137cb41 · dd6499c · df3c953
+      </div>
+    </div>
+
+    <h2 id="timeline">关键节点时间线</h2>
+    <div class="timeline">
+      <div class="timeline-item">
+        <div class="timeline-date">2026-04-08 ~ 04-09</div>
+        <div class="timeline-content">起步阶段，<code>apk-download-demo</code> 探索；新增 <code>AGENTS.md</code> 协作规则；版本号推到 1.0.10。</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-date">2026-04-14 ~ 04-17</div>
+        <div class="timeline-content">图片 demo 完成；下载进度条组件 + 演示页面；从 demo 切到正式版本更新模块，自更新计划文档落地。</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-date">2026-04-20 ~ 04-22</div>
+        <div class="timeline-content">自更新进入主体实现期：状态管理、错误处理、版本号语义化、设备更新 API、Lottie 进度动画、外部存储路径；新增 <code>/commit</code> 项目斜杠命令。</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-date">2026-04-23</div>
+        <div class="timeline-content">单日 12 个 commit 的集中爆发：上课锁屏视觉对齐、冷启动兜底恢复触摸、抽组件、四份 docs 同步实现、AAR 升级。这是全月技术债清扫最猛的一天。</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-date">2026-04-24</div>
+        <div class="timeline-content">APK 下载目录改为应用内部私有缓存；版本上报接口公网化方案落定；<code>INNER_API_BASE_URL</code> 移除后又 revert（典型的"先收敛、再回滚"探索）。</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-date">2026-04-27 ~ 04-28</div>
+        <div class="timeline-content">下载状态机内聚到 <code>useApkDownload</code>，5 分钟超时兜底；<code>remindNextDay</code> 由前端调；安装超时友好提示；硬件返回键监听日志增强；版本推到 1.1.0 → 1.1.1。</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-date">2026-04-30</div>
+        <div class="timeline-content">上课场景下案例演示任务与发布案例优先级统一调度（一次重要重构）。</div>
+      </div>
+      <div class="timeline-item">
+        <div class="timeline-date">2026-05-06</div>
+        <div class="timeline-content">单 session 1105 行完成传感器 demo；全局隐藏顶部状态栏。</div>
+      </div>
+    </div>
+
+    <h2 id="sessions">关键 Session 概览</h2>
+    <table class="session-table">
+      <thead>
+        <tr><th>起始日期</th><th>主题</th><th class="num">用户消息</th><th class="num">改动文件</th><th class="num">新增行</th><th class="num">Commits</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>04-21</td><td>自更新主体 + 上课状态同步</td><td class="num">176</td><td class="num">42</td><td class="num">3,534</td><td class="num">15</td></tr>
+        <tr><td>04-27</td><td>理解项目自更新设计</td><td class="num">63</td><td class="num">17</td><td class="num">1,022</td><td class="num">1</td></tr>
+        <tr><td>04-30</td><td>pushTask 调度联调</td><td class="num">27</td><td class="num">12</td><td class="num">1,175</td><td class="num">1</td></tr>
+        <tr><td>04-30</td><td>传感器 demo（硬件文档驱动）</td><td class="num">4</td><td class="num">5</td><td class="num">1,105</td><td class="num">0</td></tr>
+        <tr><td>04-28</td><td>APK 安装失败排查</td><td class="num">22</td><td class="num">8</td><td class="num">141</td><td class="num">0</td></tr>
+        <tr><td>04-08</td><td>apk-download-demo 起步</td><td class="num">23</td><td class="num">3</td><td class="num">97</td><td class="num">0</td></tr>
+        <tr><td>04-14</td><td>图片 demo 调整</td><td class="num">9</td><td class="num">3</td><td class="num">17</td><td class="num">0</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="style">协作风格观察</h2>
+    <div class="narrative">
+      <p>watch-expo 上你的工作流和其它后台项目的"directional prompts + iterative corrections"差别明显。这里的节奏更接近 <strong>规划驱动、文档先行、长 session 多步提交</strong>。</p>
+      <p><strong>规划比例高。</strong> 主力 session（<code>684e218a</code>）单次就有 5 次 ExitPlanMode、11 次 TaskCreate、22 次 TaskUpdate、176 条用户消息——典型的"先对齐计划、再动代码、过程中反复回看任务列表"。这种节奏在那份大报告里完全没有体现，因为其它项目你确实更倾向于直接开干。</p>
+      <p><strong>API 契约前置确认。</strong> <code>7be243d8</code> session 里你直接引用了之前的 plan 文件 (<code>spicy-puzzling-hollerith.md</code>)，并主动把后端补充的 <code>pushTaskId / pushTaskType</code> 语义喂给 Claude 后才开始改。大报告吐槽的"field name 经常猜错"在 watch-expo 上其实很少出现——你已经把规避动作内化了。</p>
+      <p><strong>文档比重高。</strong> 三个干活 session 里 Markdown 行数都达到 TypeScript 的 1/3 ~ 1/2，普通页面开发不会出现这种比例。和你 CLAUDE.md 里"<code>docs/</code> 是项目说明权威来源"的硬约束吻合。</p>
+      <p><strong>commit 粒度细。</strong> 67 个 commit 里大量是 <code>fix:</code> / <code>chore:</code> 微调。和大报告说你"batch 提交、20 commits / 27 sessions"的画像对不上——watch-expo 上你其实是高频小步提交。</p>
+      <div class="key-insight">
+        <strong>关键观察：</strong>同一个用户在不同项目上会展现完全不同的协作风格。watch-expo 这种"硬件 + 系统集成"型项目，你天然会把规划、文档、契约确认前置；而后台 admin 项目上，你倾向于"directional prompt + 看 Claude 试错"。这是<strong>有意识的风格切换</strong>，不是偶然。
+      </div>
+    </div>
+
+    <h2 id="wins">做得漂亮的事</h2>
+
+    <div class="big-win">
+      <div class="big-win-title">自更新链路从 demo 平稳过渡到生产</div>
+      <div class="big-win-desc">
+        4-08 起从 <code>apk-download-demo</code> 起步，4-17 切到正式模块，4-22 形成完整下载 + 进度 + 安装链路，4-27 状态机内聚、加上 5 分钟超时兜底，4-28 安装超时友好提示。整个迁移过程没有大的回滚（仅 <code>INNER_API_BASE_URL</code> 那次 revert），节奏稳。
+      </div>
+    </div>
+
+    <div class="big-win">
+      <div class="big-win-title">上课场景的"硬件能力 × 业务流程"边界划清楚了</div>
+      <div class="big-win-desc">
+        <code>412df0f</code>（冷启动兜底恢复触摸，避免 LOCKED 后重启卡死）和 <code>67b4264</code>（<code>useClassBootReset</code> 等待 LauncherService 连接后再 reset）这两个 fix，背后是把"原生桥接什么时候必然可用、什么时候要等"这个隐性时序问题显性化。后续 <code>56b9394</code>（<code>classStore.reset</code> 冷启动 vs. 运行时语义）的文档收尾，让规则可以传递给后来人。
+      </div>
+    </div>
+
+    <div class="big-win">
+      <div class="big-win-title">协作规则文档化（AGENTS.md / CLAUDE.md）</div>
+      <div class="big-win-desc">
+        <code>1b2abd9</code> 落地 <code>AGENTS.md</code>，<code>4b123ea</code> 明确"项目只跑在定制安卓手表硬件、原生能力可依赖"前提。这份文档实际上把"哪些能力可以放心依赖、哪些必须降级"写成了硬规则，避免了 Claude 在跨平台思维下做不必要的回退设计。这是一个杠杆很高的动作。
+      </div>
+    </div>
+
+    <div class="big-win">
+      <div class="big-win-title">硬件文档驱动 demo 的极简流程（5-06 传感器 demo）</div>
+      <div class="big-win-desc">
+        4 条用户消息、5 个文件、1105 行新增——典型的"扔文档 + 一句指令 + Claude 一气呵成"。这是文档先行 + 契约清晰带来的复利：硬件端文档质量足够好的时候，实现可以高度自动化。
+      </div>
+    </div>
+
+    <h2 id="friction">阻力分析</h2>
+
+    <div class="friction-category">
+      <div class="friction-title">长 session 导致任务列表反复重置</div>
+      <div class="friction-desc">
+        主力 session 一次 12,668 分钟、176 条消息，11 次 TaskCreate + 22 次 TaskUpdate 意味着任务列表被反复推倒重建。中段成果有时只在 commit message 里留痕，新对话拿不到上下文。
+      </div>
+      <ul class="friction-examples">
+        <li>建议 session 单主题化：自更新一条线、上课同步一条线，避免一个 session 同时承载两条主线。</li>
+        <li>关键阶段性结论及时落到 <code>docs/</code>，而不是只散落在 commit message。</li>
+      </ul>
+    </div>
+
+    <div class="friction-category">
+      <div class="friction-title">原生能力可用性的"隐性时序"</div>
+      <div class="friction-desc">
+        CLAUDE.md 里写了"生产设备上 LauncherBridge 必然可用"，但代码里多次出现"等待 LauncherService 连接"或"冷启动兜底恢复触摸"这类时序 bug，说明运行时仍有"声明上必然可用、实际上需要异步等待"的灰色地带。
+      </div>
+      <ul class="friction-examples">
+        <li>有两个独立的 fix（<code>412df0f</code>、<code>67b4264</code>）针对同一类问题，建议把"LauncherBridge 调用前置条件"作为一个统一 hook 封装。</li>
+        <li>在 CLAUDE.md 里加一段「<strong>必然可用 ≠ 同步可用</strong>」的提示，避免后续再踩。</li>
+      </ul>
+    </div>
+
+    <div class="friction-category">
+      <div class="friction-title">环境配置摇摆（INNER_API_BASE_URL）</div>
+      <div class="friction-desc">
+        <code>cd79cb8</code>（移除）→ <code>70b952b</code>（revert）→ <code>cc1e7ed</code>（公网化方案文档）的轨迹，反映出版本上报接口的内外网选择没有在动手前彻底定下来。耗了一次双向迁移的成本。
+      </div>
+      <ul class="friction-examples">
+        <li>对涉及前后端协议、域名、鉴权的改动，建议先发文档征求一次确认再动 prebuild 脚本。</li>
+        <li>这类改动本身风险不大，但来回切换会让 prebuild 注入逻辑变脆。</li>
+      </ul>
+    </div>
+
+    <h2 id="patterns">使用建议</h2>
+
+    <div class="pattern-card">
+      <div class="pattern-title">为「自更新链路」建立一个 /update-flow skill</div>
+      <div class="pattern-summary">
+        把这一个月反复确认的下载状态机、超时兜底、错误码、RTM 触发条件、版本号比较规则编码成 skill。下次有人改自更新，不用再翻 67 个 commit 找上下文。
+      </div>
+      <div class="pattern-detail">
+        skill 内容可以包括：版本号语义化比较的边界用例、5 分钟下载超时兜底的实现位置、<code>remindNextDay</code> 调用时机、APK 缓存路径选择（应用内 vs 外部）、安装超时友好提示文案。
+      </div>
+    </div>
+
+    <div class="pattern-card">
+      <div class="pattern-title">把"硬件桥接前置条件"封装成统一 hook</div>
+      <div class="pattern-summary">
+        现有的 <code>isLauncherBridgeAvailable()</code> 解决了"是否可调用"，但"何时可调用"是分散处理的。建议封装一个 <code>useLauncherReady()</code> 类型的 hook，统一处理 LauncherService 连接等待、冷启动兜底、降级回退。
+      </div>
+      <div class="pattern-detail">
+        这样新增上课场景或案例演示相关功能时，开发者只需 <code>const ready = useLauncherReady()</code>，不用再单独考虑时序。
+      </div>
+    </div>
+
+    <div class="pattern-card">
+      <div class="pattern-title">long-session 改 multi-session 的实验</div>
+      <div class="pattern-summary">
+        12,668 分钟的单 session 是高产的，但也意味着上下文管理压力极大。建议下次主线工作前先用一个短 session 写好 plan 文档，再起新 session 按文档执行。
+      </div>
+      <div class="pattern-detail">
+        你已经有过 <code>spicy-puzzling-hollerith.md</code> 这样的 plan 持久化案例（<code>7be243d8</code> session 直接复用）。把这个习惯固化下来，主线任务都先 plan 后做。
+      </div>
+    </div>
+
+    <h2 id="horizon">下一步可以尝试的方向</h2>
+
+    <div class="horizon-card">
+      <div class="horizon-title">传感器 demo → 业务化封装</div>
+      <div class="horizon-possible">
+        5-06 的 1105 行传感器 demo 是能力验证。下一步把它转成业务可用的 hook（<code>useSensor(type)</code> / <code>useStepCount()</code> 之类），并补单元测试 + 降级逻辑。这一步做完，传感器能力就从"demo 验证"升级成"业务可消费"。
+      </div>
+      <div class="horizon-tip">
+        💡 建议先从最常用的 1-2 个传感器（心率 / 计步）入手，避免一次性封装所有接口带来的过度设计。
+      </div>
+    </div>
+
+    <div class="horizon-card">
+      <div class="horizon-title">上课场景的多任务调度抽象</div>
+      <div class="horizon-possible">
+        <code>6d65b76</code>（统一调度案例演示任务与发布案例优先级）已经迈出了第一步。继续往下走，可以建立一个轻量级的"上课任务调度器"，把案例演示、RTM 推送、锁屏切换、版本更新提示都纳入同一优先级体系，避免后续新增任务类型时再次出现优先级冲突。
+      </div>
+      <div class="horizon-tip">
+        💡 这是"代码价值远高于工作量"的典型重构机会——一次抽象之后，新加任务类型几乎零成本。
+      </div>
+    </div>
+
+    <div class="horizon-card">
+      <div class="horizon-title">把 docs/ 作为"项目 SSOT"做工具化沉淀</div>
+      <div class="horizon-possible">
+        你已经把 <code>docs/</code> 用成了项目说明权威源。下一步可以加一个 <code>/sync-docs</code> skill，扫描最近 commit 与 <code>docs/</code> 的差异，主动提示哪些设计文档可能已经和代码现状不一致——避免文档腐化。
+      </div>
+      <div class="horizon-tip">
+        💡 这一类"知识保鲜"的小工具，长期收益很高，因为 watch-expo 的核心价值之一就是 docs/ 里那些非显然的设计决策。
+      </div>
+    </div>
+
+    <div class="horizon-card">
+      <div class="horizon-title">/insights 项目级覆盖问题反馈</div>
+      <div class="horizon-possible">
+        本次这份报告之所以是手工产出，是因为官方 /insights 在采样阶段把 watch-expo 这 17 个 session 几乎全过滤掉了（很可能因为长 session 主题不集中，或者父目录归属错误）。可以反馈给 Claude Code 团队，建议 /insights 报告增加"按 project_path 强制分组"的视图。
+      </div>
+      <div class="horizon-tip">
+        💡 临时 workaround：始终在 <code>/Users/zhangteng/Desktop/xm-projects/watch-expo</code> 目录里启动 Claude Code，避免 session 被记到父目录而失去项目归属。
+      </div>
+    </div>
+
+    <h2 id="meta">让 AI 教你用 AI · 怎么定期给自己来一次这样的复盘</h2>
+
+    <div class="narrative">
+      <p>
+        前面这份报告你刚读完——它本身就是<strong>"AI 帮你看自己怎么用 AI"</strong>的产物。代码是可见的，每个 PR 都在 review；
+        但<strong>「你用 AI 的方式」</strong>是不可见的：哪些 session 跑了几小时没产出、哪些 skill 装了从没触发过、哪些重复劳动每个月都在发生——
+        不主动复盘就一直藏在 <code>~/.claude/usage-data/</code> 里。
+      </p>
+      <p>
+        Claude Code 内置一个斜杠命令 <code>/insights</code>，就是干这件事的：扫描你过去若干天的 session 元数据，按项目 / 主题 / 工作量分组，
+        输出一份"你最近的协作面貌"。这份报告就是 <code>/insights</code> 的扩展产物（手动补全了 watch-expo 因父目录归属问题被采样器丢掉的部分）。
+      </p>
+      <div class="key-insight">
+        <strong>核心价值：</strong>代码进 git 是把"做了什么"留下来；<strong>/insights 复盘是把"怎么做的"显化出来</strong>——
+        前者改的是产品，后者改的是<strong>你和 AI 的协作方式本身</strong>。
+      </div>
+    </div>
+
+    <h3>复盘能看出什么</h3>
+
+    <div class="pattern-card">
+      <div class="pattern-title">⏱️ 时间黑洞</div>
+      <div class="pattern-summary">哪些 session 跑了几小时但产出小？</div>
+      <div class="pattern-detail">
+        本报告速览里的"最长 12,668 分钟 session"就是这么暴露的——长 session 反复重置任务列表，部分成果只散落在 commit message 里。
+        不复盘就感觉不到："我那天好像也干了不少"，但 commit 数据不会撒谎。
+      </div>
+    </div>
+
+    <div class="pattern-card">
+      <div class="pattern-title">🔁 重复劳动</div>
+      <div class="pattern-summary">哪些类型的问题反复在解决？</div>
+      <div class="pattern-detail">
+        自更新链路一个月内有十几个 <code>fix:</code> / <code>chore:</code> 微调——这是个信号：要么测试覆盖不够，要么 spec 当初没收口。
+        发现"重复 fix 模式"后，可以专门做一次"自更新链路稳态化"的集中收口，避免下个月继续微调。
+      </div>
+    </div>
+
+    <div class="pattern-card">
+      <div class="pattern-title">💤 能力闲置</div>
+      <div class="pattern-summary">装了哪些 skill / agent 从来没触发？</div>
+      <div class="pattern-detail">
+        装了 superpowers 一个月，<code>brainstorming</code> 触发了几次？<code>writing-plans</code> 触发了几次？
+        如果某个 skill 一次都没用到——要么它不适合你的工作类型，要么是你没养成在该用它的时候用它的习惯。两种都需要主动调整。
+      </div>
+    </div>
+
+    <div class="pattern-card">
+      <div class="pattern-title">🌀 协作风格漂移</div>
+      <div class="pattern-summary">你跟 AI 的合作方式有没有悄悄变化？</div>
+      <div class="pattern-detail">
+        本报告"协作风格观察"里写：watch-expo 你是<strong>规划驱动、文档先行、小步提交</strong>。
+        但你在另一个项目可能是<strong>直接动手、跑通就提</strong>——同一个人不同项目风格会漂移。复盘是发现"我在哪个项目变懒了"的唯一办法。
+      </div>
+    </div>
+
+    <h3>怎么落地：三步循环</h3>
+
+    <div class="horizon-card">
+      <div class="horizon-title">Step 1 · 跑 /insights 拿数据（10 分钟）</div>
+      <div class="horizon-possible">
+        在 Claude Code 里直接输入 <code>/insights</code>，可选择时间范围（默认最近 30 天）。它会读 <code>~/.claude/usage-data/session-meta/</code>
+        生成一份按项目 / 主题分组的 markdown 报告。
+      </div>
+      <div class="horizon-tip">
+        💡 提示：如果某个项目的 session 没被采到（像 watch-expo 这种），可以反过来问 Claude：<code>"用 git log 和 ~/.claude/usage-data/ 帮我手动复盘一下 X 项目最近一个月"</code>——它会自己读数据写报告。
+      </div>
+    </div>
+
+    <div class="horizon-card">
+      <div class="horizon-title">Step 2 · 让 AI 看自己的复盘，提改进建议（20 分钟）</div>
+      <div class="horizon-possible">
+        把生成的报告丢回给 Claude，问："<strong>这是我过去一个月用 AI 的样子，挑 3 个最值得改的协作习惯，告诉我具体怎么改。</strong>"
+        Claude 看自己的工作记录比你看更敏感——它会指出你没意识到的模式（比如"每次 plan mode 之后都跳过了 self-review"）。
+      </div>
+      <div class="horizon-tip">
+        💡 别只问"我做得怎么样"——那会得到一堆客气话。要问"<strong>挑 3 个最该改的</strong>"——强制它排序，得到的建议会更有用。
+      </div>
+    </div>
+
+    <div class="horizon-card">
+      <div class="horizon-title">Step 3 · 把改进点固化进 CLAUDE.md / skill（10 分钟）</div>
+      <div class="horizon-possible">
+        看完建议不动手等于白看。把每条改进固化下来：是规则就写进 <code>CLAUDE.md</code>、是流程就写成 <code>skill</code>、是工具空缺就加个 <code>/command</code>。
+        下个月再复盘时，这些改进就成了"已对治"的对照组——你能看到自己真的变了。
+      </div>
+      <div class="horizon-tip">
+        💡 这就是<strong>复利</strong>的来源：每月一次复盘 + 一次固化，一年后你和 AI 的协作姿态会跟现在差得很远。这一篇分享反复在讲的"沉淀资产"，就是这么一点点长出来的。
+      </div>
+    </div>
+
+    <h3>节奏建议</h3>
+    <div class="narrative">
+      <p>
+        <strong>每月一次</strong>是个甜区——比这密会发现没什么新模式（数据样本不够），比这疏会错过"协作风格漂移"的早期信号。
+        每次时间投入约 <strong>30–60 分钟</strong>（10 分钟生成 + 20 分钟 AI 对话 + 10 分钟更新 CLAUDE.md）。
+      </p>
+      <p>
+        触发点也可以是<strong>每个 milestone 之后</strong>——一个版本发布完、一个大需求收尾、一次故障复盘之后。
+        milestone 是天然的复盘窗口，趁记忆还热，AI 给的建议你也更容易判断对错。
+      </p>
+      <div class="key-insight">
+        <strong>一句话：</strong>代码用 AI 写，团队也用 AI 复盘自己怎么用 AI——这一步打通了，"AI 协作开发"才真的进入<strong>自我改进的闭环</strong>，
+        而不只是"换了个补全工具"。
+      </div>
+    </div>
+
+    <div class="footer">
+      生成于 2026-05-06 · 数据源：<code>~/.claude/usage-data/session-meta/</code> + <code>git log</code><br>
+      仅针对 <code>/Users/zhangteng/Desktop/xm-projects/watch-expo</code> 的 17 个真实 session
+    </div>
+  </div>
+</body>
+</html>

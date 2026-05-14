@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>08 · 传统开发流程 vs AI 开发流程 | Claude Code 实践应用</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
+  .gradient-bg { background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%); }
+  .card { background: rgba(255, 255, 255, 0.04); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.08); transition: all 0.2s; }
+  .card:hover { background: rgba(255, 255, 255, 0.06); border-color: rgba(99, 102, 241, 0.3); }
+  pre { background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(99, 102, 241, 0.15); border-radius: 8px; padding: 14px; overflow-x: auto; font-size: 12px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+  code.inline { background: rgba(99, 102, 241, 0.15); color: #c7d2fe; padding: 2px 6px; border-radius: 4px; font-size: 0.9em; }
+  .pill { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 500; }
+  .pill-blue   { background: rgba(59, 130, 246, 0.15); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.3); }
+  .pill-purple { background: rgba(139, 92, 246, 0.15); color: #c4b5fd; border: 1px solid rgba(139, 92, 246, 0.3); }
+  .pill-green  { background: rgba(34, 197, 94, 0.15); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.3); }
+  .pill-amber  { background: rgba(245, 158, 11, 0.15); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.3); }
+  .pill-gray   { background: rgba(148, 163, 184, 0.12); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.25); }
+  .pill-rose   { background: rgba(244, 63, 94, 0.12); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.3); }
+  .quote-block { border-left: 3px solid #6366f1; background: rgba(99, 102, 241, 0.05); padding: 14px 18px; border-radius: 0 8px 8px 0; }
+
+  /* 对比列 */
+  .col-old { background: rgba(148, 163, 184, 0.04); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 14px; padding: 18px; }
+  .col-new { background: rgba(99, 102, 241, 0.06); border: 1px solid rgba(99, 102, 241, 0.30); border-radius: 14px; padding: 18px; }
+  .col-head-old { color: #94a3b8; font-weight: 600; font-size: 0.85rem; letter-spacing: 0.5px; }
+  .col-head-new { color: #c4b5fd; font-weight: 600; font-size: 0.85rem; letter-spacing: 0.5px; }
+  .step-row { padding: 12px 0; border-bottom: 1px dashed rgba(255,255,255,0.06); }
+  .step-row:last-child { border-bottom: none; }
+  .step-num { display: inline-block; width: 22px; height: 22px; border-radius: 999px; font-size: 11px; font-weight: 700; text-align: center; line-height: 22px; margin-right: 8px; vertical-align: 2px; }
+  .step-num-old { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+  .step-num-new { background: rgba(139, 92, 246, 0.25); color: #ddd6fe; }
+
+  /* 流程节点 */
+  .flow-node { background: rgba(99, 102, 241, 0.08); border: 1px solid rgba(99, 102, 241, 0.3); border-radius: 10px; padding: 12px 14px; text-align: center; font-size: 0.9rem; }
+  .flow-node-strong { background: linear-gradient(135deg, rgba(99, 102, 241, 0.18), rgba(139, 92, 246, 0.18)); border: 1px solid rgba(139, 92, 246, 0.5); }
+  .flow-arrow { text-align: center; color: #818cf8; font-size: 18px; line-height: 1; padding: 4px 0; }
+  .flow-note { font-size: 11px; color: #94a3b8; margin-top: 4px; }
+  .sediment-tag { display: inline-block; font-size: 10px; padding: 2px 8px; border-radius: 999px; background: rgba(245, 158, 11, 0.15); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.3); margin: 2px; }
+
+  /* 沉淀仓库卡 */
+  .asset-card { background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 16px; height: 100%; }
+  .asset-icon { font-size: 1.4rem; margin-right: 8px; }
+  .asset-count { font-family: ui-monospace, monospace; font-size: 0.75rem; color: #64748b; }
+  .asset-name { font-family: ui-monospace, monospace; font-size: 0.78rem; color: #c7d2fe; background: rgba(99, 102, 241, 0.1); padding: 2px 6px; border-radius: 4px; }
+
+  /* 复利对比图 */
+  .compound-row { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 13px; }
+  .compound-label { width: 60px; color: #94a3b8; }
+  .compound-bar { height: 22px; border-radius: 5px; display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; color: #f1f5f9; font-size: 11px; font-weight: 600; }
+</style>
+</head>
+<body class="gradient-bg text-slate-100 min-h-screen">
+
+<nav class="max-w-6xl mx-auto px-6 pt-6">
+  <a href="index.html" class="text-slate-400 hover:text-indigo-300 text-sm">← 返回目录</a>
+</nav>
+
+<section class="max-w-6xl mx-auto px-6 pt-10 pb-12">
+  <span class="pill pill-blue">入门篇 · #01</span>
+  <span class="pill pill-amber ml-2">★ 给团队/领导看</span>
+  <h1 class="text-4xl md:text-5xl font-bold mt-5 mb-5 bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent leading-tight">传统开发流程 vs AI 开发流程</h1>
+  <p class="text-lg text-slate-400 max-w-3xl">以 <code class="inline">watch-expo</code> 半年实战为样本，看 AI 真正进入开发链路之后，<strong class="text-slate-200">每一步在干什么、每一步沉淀了什么</strong>。这一篇想回答的问题是：<em class="text-indigo-300">花时间养 AI，到底值不值？</em></p>
+</section>
+
+<main class="max-w-6xl mx-auto px-6 pb-12 space-y-6">
+
+  <!-- §1 一句话先说清楚 -->
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">一、先把核心结论说在前面</h2>
+    <div class="quote-block text-slate-200 leading-relaxed mb-4">
+      <strong class="text-indigo-300">传统开发的瓶颈</strong>，是"每次理解需求 / 排查问题，都得从头建立上下文"。<br/>
+      <strong class="text-indigo-300">AI 开发的杠杆</strong>，是把"理解"这件事沉淀成 <code class="inline">CLAUDE.md</code> / <code class="inline">docs/</code> / <code class="inline">skill</code> 这些磁盘上的资产——下次新会话的 Claude 用 30 秒读完就能进入项目，不用从 0 重讲。
+    </div>
+    <p class="text-slate-300 leading-relaxed mb-4">在 watch-expo 上半年的实战里，我们积累了 <strong class="text-amber-300">1 份 CLAUDE.md + 10 份 docs + 2 个 skill + 2 个 agent + 2 个 command</strong>。这一篇会展示它们是<strong>怎么长出来</strong>的、<strong>每天怎么帮人</strong>。</p>
+
+    <!-- 术语速览 -->
+    <div class="card rounded-xl p-4" style="background:rgba(99,102,241,0.04);border-color:rgba(99,102,241,0.2);">
+      <div class="text-xs text-indigo-300 font-semibold mb-2">📖 本章会用到的几个术语（具体写法见后续章节）</div>
+      <div class="grid md:grid-cols-2 gap-x-6 gap-y-1 text-xs text-slate-400">
+        <div><code class="inline">CLAUDE.md</code> · 项目级记忆，每次会话自动加载 → <a href="claude-md-memory.html" class="text-indigo-300 underline">#04</a></div>
+        <div><code class="inline">MCP</code> · 把外部系统接进 Claude（GitLab、Drive、Chrome） → <a href="mcp-server.html" class="text-indigo-300 underline">#06</a></div>
+        <div><code class="inline">hook</code> · 在工具调用前后挂脚本（如 commit 前格式化）<span class="text-slate-500">· 本次分享不展开</span></div>
+        <div><code class="inline">skill</code> · 满足条件自动触发的工作流（如文档腐化提示） → <a href="context-management.html" class="text-indigo-300 underline">#05</a></div>
+        <div><code class="inline">subagent / agent</code> · 独立上下文的审查员，主对话派遣 → <a href="subagent-share.html" class="text-indigo-300 underline">#07</a></div>
+        <div><code class="inline">command</code> · 斜杠命令固化重复流程（如 <code class="inline">/commit</code>） → <a href="basic-commands.html" class="text-indigo-300 underline">#03</a></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- §2 流程对比 -->
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">二、流程并排对比</h2>
+    <p class="text-slate-400 text-sm mb-6">同样接到一个需求，两种工作方式发生的事很不一样。</p>
+
+    <div class="grid md:grid-cols-2 gap-5">
+
+      <!-- 传统流程 -->
+      <div class="col-old">
+        <div class="col-head-old mb-3 flex items-center gap-2">
+          <span>📜 传统开发流程</span>
+          <span class="pill pill-gray text-[10px]">人脑承担所有上下文</span>
+        </div>
+
+        <div class="step-row">
+          <span class="step-num step-num-old">1</span>
+          <strong class="text-slate-200">读 PRD，自己理解</strong>
+          <p class="text-sm text-slate-400 mt-1 ml-7">需求/设计在脑子里，文档读完关掉。</p>
+        </div>
+        <div class="step-row">
+          <span class="step-num step-num-old">2</span>
+          <strong class="text-slate-200">自己设计架构、拆任务</strong>
+          <p class="text-sm text-slate-400 mt-1 ml-7">凭经验拆，对错只有干完才知道。</p>
+        </div>
+        <div class="step-row">
+          <span class="step-num step-num-old">3</span>
+          <strong class="text-slate-200">动手实现</strong>
+          <p class="text-sm text-slate-400 mt-1 ml-7">遇到不懂的查 Google / 同事 / 旧代码。问 AI 也行，但<strong class="text-rose-300">每次问都得把背景重讲一遍</strong>。</p>
+        </div>
+        <div class="step-row">
+          <span class="step-num step-num-old">4</span>
+          <strong class="text-slate-200">联调、改 bug</strong>
+          <p class="text-sm text-slate-400 mt-1 ml-7">复现 → 猜 → 改。文档里很多坑没写，只能踩。</p>
+        </div>
+        <div class="step-row">
+          <span class="step-num step-num-old">5</span>
+          <strong class="text-slate-200">提测、收尾</strong>
+          <p class="text-sm text-slate-400 mt-1 ml-7">代码合进去，<strong class="text-rose-300">理解留在写代码人的脑子里</strong>。</p>
+        </div>
+        <div class="step-row">
+          <span class="step-num step-num-old">6</span>
+          <strong class="text-slate-200">下一个需求</strong>
+          <p class="text-sm text-slate-400 mt-1 ml-7">回到第 1 步。下一个人接手时几乎从零开始。</p>
+        </div>
+      </div>
+
+      <!-- AI 流程 -->
+      <div class="col-new">
+        <div class="col-head-new mb-3 flex items-center gap-2">
+          <span>🤖 AI 协作开发流程</span>
+          <span class="pill pill-purple text-[10px]">磁盘承担所有上下文</span>
+        </div>
+
+        <div class="step-row">
+          <span class="step-num step-num-new">1</span>
+          <strong class="text-slate-200">PRD 喂给 Claude</strong>
+          <p class="text-sm text-slate-400 mt-1 ml-7">Chrome MCP 直接抓 PRD（满血版）<br/>或本地下载 → <code class="inline">@文档</code> 喂入（中转站方案）。</p>
+        </div>
+        <div class="step-row">
+          <span class="step-num step-num-new">2</span>
+          <strong class="text-slate-200">多轮对话拆任务</strong>
+          <p class="text-sm text-slate-400 mt-1 ml-7">Claude 自动读 <code class="inline">CLAUDE.md</code> + <code class="inline">docs/</code>，<strong class="text-indigo-300">已经懂项目</strong>，直接出可执行计划，人工干预后定稿。</p>
+        </div>
+        <div class="step-row">
+          <span class="step-num step-num-new">3</span>
+          <strong class="text-slate-200">分小任务执行</strong>
+          <p class="text-sm text-slate-400 mt-1 ml-7">每一小步用 <code class="inline">plan mode</code> 对齐再写代码。subagent 在后台审查 RTM / 硬件桥接等高风险改动。</p>
+        </div>
+        <div class="step-row">
+          <span class="step-num step-num-new">4</span>
+          <strong class="text-slate-200">完成即沉淀</strong>
+          <p class="text-sm text-slate-400 mt-1 ml-7">关键决策 → <code class="inline">docs/*.md</code><br/>反复踩的坑 → <code class="inline">skill</code><br/>跨模块审查 → <code class="inline">agent</code></p>
+        </div>
+        <div class="step-row">
+          <span class="step-num step-num-new">5</span>
+          <strong class="text-slate-200">用测试用例反向验证</strong>
+          <p class="text-sm text-slate-400 mt-1 ml-7">把 QA 用例喂给 Claude，让它<strong class="text-indigo-300">站在测试角度</strong>检查代码。冲突点当面对齐再改。</p>
+        </div>
+        <div class="step-row">
+          <span class="step-num step-num-new">6</span>
+          <strong class="text-slate-200">下一个需求</strong>
+          <p class="text-sm text-slate-400 mt-1 ml-7"><strong class="text-emerald-300">起点变高了</strong>——这次会话的产出已经进 docs / skill，下次新会话直接从 30 分起步。</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- §3 watch-expo 实际链路 -->
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">三、watch-expo 真实链路：从 PRD 到上线，沉淀什么</h2>
+    <p class="text-slate-400 text-sm mb-6">不是抽象框架，下图是这半年 watch-expo 实际跑过几十轮的流水线。右侧标签是这一步会<strong class="text-amber-300">在仓库里留下什么</strong>。</p>
+
+    <div class="grid md:grid-cols-12 gap-4 items-start">
+
+      <!-- 流程主线 -->
+      <div class="md:col-span-7 space-y-2">
+        <div class="flow-node flow-node-strong">
+          <strong>① PRD 输入</strong>
+          <div class="flow-note">Chrome MCP 抓页面 · 或本地 @file 喂入</div>
+        </div>
+        <div class="flow-arrow">↓</div>
+
+        <div class="flow-node">
+          <strong>② Claude 理解项目</strong>
+          <div class="flow-note">自动加载 <code class="inline">CLAUDE.md</code> + 按需 Read <code class="inline">docs/</code></div>
+        </div>
+        <div class="flow-arrow">↓</div>
+
+        <div class="flow-node flow-node-strong">
+          <strong>③ 多轮对话 + 人工干预，定计划</strong>
+          <div class="flow-note">plan mode 出文件级 plan，人审过再执行</div>
+        </div>
+        <div class="flow-arrow">↓</div>
+
+        <div class="flow-node">
+          <strong>④ 分小任务执行</strong>
+          <div class="flow-note">高风险改动 → subagent 后台审查</div>
+        </div>
+        <div class="flow-arrow">↓</div>
+
+        <div class="flow-node">
+          <strong>⑤ 完成即沉淀</strong>
+          <div class="flow-note">决策 → docs / 坑 → skill / 提交 → /commit</div>
+        </div>
+        <div class="flow-arrow">↓</div>
+
+        <div class="flow-node">
+          <strong>⑥ 测试用例反向验证</strong>
+          <div class="flow-note">QA 用例喂进 Claude，让它当裁判</div>
+        </div>
+        <div class="flow-arrow">↓</div>
+
+        <div class="flow-node flow-node-strong">
+          <strong>⑦ 冲突当面对齐，再修</strong>
+          <div class="flow-note">不让 AI 单方面"觉得对了"就改</div>
+        </div>
+      </div>
+
+      <!-- 沉淀侧栏 -->
+      <div class="md:col-span-5">
+        <div class="card rounded-xl p-5">
+          <div class="text-amber-300 font-semibold mb-3 text-sm">📦 每一步可能沉淀的资产</div>
+
+          <div class="space-y-3 text-sm">
+            <div>
+              <div class="text-slate-400 mb-1">在 ② 这一步可能沉淀：</div>
+              <span class="sediment-tag">CLAUDE.md 补一条规则</span>
+              <span class="sediment-tag">新增 docs/xxx.md</span>
+            </div>
+            <div>
+              <div class="text-slate-400 mb-1">在 ③ 这一步可能沉淀：</div>
+              <span class="sediment-tag">save plan 留档</span>
+            </div>
+            <div>
+              <div class="text-slate-400 mb-1">在 ④ 这一步可能沉淀：</div>
+              <span class="sediment-tag">新增 subagent</span>
+              <span class="sediment-tag">复用 hooks/utils</span>
+            </div>
+            <div>
+              <div class="text-slate-400 mb-1">在 ⑤ 这一步必沉淀：</div>
+              <span class="sediment-tag">更新 docs/*.md</span>
+              <span class="sediment-tag">新增 skill</span>
+              <span class="sediment-tag">/commit 标准化</span>
+            </div>
+            <div>
+              <div class="text-slate-400 mb-1">在 ⑥/⑦ 这一步可能沉淀：</div>
+              <span class="sediment-tag">补测试方案文档</span>
+              <span class="sediment-tag">禁止事项写进 CLAUDE.md</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="quote-block text-slate-300 text-sm mt-4">
+          <strong class="text-indigo-300">关键判断：</strong>沉淀不是额外工作——是把已经做完的事情"<strong>固化下来</strong>"，避免下次重做。<br/>
+          代价：每个任务多 5–10 分钟整理。<br/>
+          收益：下次会话 AI 起点高 30+ 分。
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- §4 watch-expo 沉淀仓库 -->
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">四、watch-expo 现在仓库里有什么</h2>
+    <p class="text-slate-400 text-sm mb-6">所有内容都进了 git，团队共享、跟代码一起演化。这些是<strong class="text-slate-200">真实存在</strong>的资产，不是规划。</p>
+
+    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+
+      <!-- CLAUDE.md -->
+      <div class="asset-card">
+        <div class="flex items-center mb-2">
+          <span class="asset-icon">📜</span>
+          <strong class="text-slate-100">CLAUDE.md</strong>
+          <span class="asset-count ml-auto">×1</span>
+        </div>
+        <p class="text-xs text-slate-400 leading-relaxed mb-3">项目宪法：定制安卓手表硬件、目录职责、样式约定、原生边界、自更新约定、明确禁止事项。<strong class="text-indigo-300">每次会话自动加载</strong>。</p>
+        <div class="text-[11px] text-slate-500">触发：开新会话时自动 · 改动频率：低（约半月一次）</div>
+      </div>
+
+      <!-- docs -->
+      <div class="asset-card">
+        <div class="flex items-center mb-2">
+          <span class="asset-icon">📚</span>
+          <strong class="text-slate-100">docs/</strong>
+          <span class="asset-count ml-auto">×10</span>
+        </div>
+        <p class="text-xs text-slate-400 leading-relaxed mb-2">设计决策与领域知识。Claude 按需 Read，新会话<strong class="text-indigo-300">30 秒进入状态</strong>。</p>
+        <div class="text-[10px] text-slate-500 leading-relaxed">
+          <span class="asset-name">更新方案设计</span>
+          <span class="asset-name">课堂状态同步</span>
+          <span class="asset-name">版本号对比规则</span>
+          <span class="asset-name">硬件对接清单</span>
+          <span class="asset-name">传感器接口文档</span>
+          <span class="asset-name">路由架构设计</span>
+          <span class="asset-name">环境配置说明</span>
+          <span class="asset-name">测试方案-硬件端对照</span>
+          <span class="asset-name">ADB调试指令手册</span>
+          <span class="asset-name">前端宠物配置</span>
+        </div>
+      </div>
+
+      <!-- skills -->
+      <div class="asset-card">
+        <div class="flex items-center mb-2">
+          <span class="asset-icon">⚡</span>
+          <strong class="text-slate-100">.claude/skills/</strong>
+          <span class="asset-count ml-auto">×2</span>
+        </div>
+        <p class="text-xs text-slate-400 leading-relaxed mb-3">满足条件 <strong class="text-indigo-300">自动触发</strong>的工作流。</p>
+        <div class="space-y-2 text-[11px]">
+          <div><span class="asset-name">sync-docs</span><br/><span class="text-slate-500">改动涉及 hooks/service/scripts 时主动提示"docs 可能腐化了"</span></div>
+          <div><span class="asset-name">update-flow</span><br/><span class="text-slate-500">改动自更新链路时摆出四方契约和已知坑</span></div>
+        </div>
+      </div>
+
+      <!-- agents -->
+      <div class="asset-card">
+        <div class="flex items-center mb-2">
+          <span class="asset-icon">🤖</span>
+          <strong class="text-slate-100">.claude/agents/</strong>
+          <span class="asset-count ml-auto">×2</span>
+        </div>
+        <p class="text-xs text-slate-400 leading-relaxed mb-3">独立上下文的<strong class="text-indigo-300">审查员</strong>，主对话派遣后异步出报告。</p>
+        <div class="space-y-2 text-[11px]">
+          <div><span class="asset-name">hardware-bridge-reviewer</span><br/><span class="text-slate-500">扫 launcher-bridge / AIDL / 触摸禁用四方契约一致性</span></div>
+          <div><span class="asset-name">rtm-flow-tracer</span><br/><span class="text-slate-500">追 RTM 消息：类型 → dispatcher → handler → 业务消费</span></div>
+        </div>
+      </div>
+
+      <!-- commands -->
+      <div class="asset-card">
+        <div class="flex items-center mb-2">
+          <span class="asset-icon">⌘</span>
+          <strong class="text-slate-100">.claude/commands/</strong>
+          <span class="asset-count ml-auto">×2</span>
+        </div>
+        <p class="text-xs text-slate-400 leading-relaxed mb-3">敲一个斜杠就能跑的固化流程。</p>
+        <div class="space-y-2 text-[11px]">
+          <div><span class="asset-name">/commit</span><br/><span class="text-slate-500">审视改动 → 起 commit message → 提交</span></div>
+          <div><span class="asset-name">/review-local</span><br/><span class="text-slate-500">只读审查工作区未提交改动，先给建议再决定</span></div>
+        </div>
+      </div>
+
+      <!-- 总计 -->
+      <div class="asset-card" style="background:rgba(245,158,11,0.06);border-color:rgba(245,158,11,0.3);">
+        <div class="flex items-center mb-2">
+          <span class="asset-icon">📊</span>
+          <strong class="text-amber-300">合计沉淀</strong>
+        </div>
+        <p class="text-xs text-slate-300 leading-relaxed mb-2">17 份资产，全部进 git、随代码演化、新人/新会话 0 成本接手。</p>
+        <p class="text-xs text-slate-400 leading-relaxed">边际成本：每个任务多 5–10 分钟。<br/>边际收益：每个新会话省 1000–3000 tokens 探索 + 避免重复踩坑。</p>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- §5 一个真实案例 -->
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">五、一个具体的小需求，走完一遍 AI 流程</h2>
+    <p class="text-slate-400 text-sm mb-5">假设接到需求："APK 更新加一个 forceUpdate 字段，强制更新时跳过用户确认"。看这条路径在 watch-expo 上是怎么走的。</p>
+
+    <div class="space-y-3">
+
+      <div class="card rounded-xl p-4">
+        <div class="flex items-start gap-3">
+          <span class="pill pill-purple shrink-0">Step 1</span>
+          <div>
+            <strong class="text-slate-100">PRD 喂入</strong>
+            <p class="text-sm text-slate-400 mt-1">产品发了一段需求文字 + 设计稿链接，<code class="inline">@设计稿.png</code> 直接拖进对话。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card rounded-xl p-4">
+        <div class="flex items-start gap-3">
+          <span class="pill pill-purple shrink-0">Step 2</span>
+          <div>
+            <strong class="text-slate-100">Claude 自动加载项目记忆</strong>
+            <p class="text-sm text-slate-400 mt-1">它读完 <code class="inline">CLAUDE.md</code>，知道这是定制安卓手表项目、不能写死 IMEI、版本号是高风险改动。<br/>主动 Read <code class="inline">docs/更新方案设计.md</code>，知道整包 APK + OSS + RTM 触发 + 静默安装的现状。<strong class="text-emerald-300">没有任何上下文需要我从头讲。</strong></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card rounded-xl p-4">
+        <div class="flex items-start gap-3">
+          <span class="pill pill-purple shrink-0">Step 3</span>
+          <div>
+            <strong class="text-slate-100">出 plan</strong>
+            <p class="text-sm text-slate-400 mt-1">"动 <code class="inline">apis/deviceUpdate.ts</code> 加字段、<code class="inline">stores/versionUpdateStore.ts</code> 加状态、<code class="inline">hooks/useVersionUpdateRunner.ts</code> 跳过确认分支、<code class="inline">VersionUpdateOverlay</code> 文案"。<br/>我审一下、改两处，开干。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card rounded-xl p-4">
+        <div class="flex items-start gap-3">
+          <span class="pill pill-amber shrink-0">Step 4 ⚡</span>
+          <div>
+            <strong class="text-slate-100">写代码时 <code class="inline">update-flow</code> skill 自动触发</strong>
+            <p class="text-sm text-slate-400 mt-1">改 <code class="inline">useVersionUpdateRunner.ts</code> 的瞬间，skill 自己跳出来："这块涉及自更新四方契约，注意 RTM 推送字段、本地缓存清理、安装超时回滚……"<strong class="text-amber-300">不用我自己想着去查。</strong></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card rounded-xl p-4">
+        <div class="flex items-start gap-3">
+          <span class="pill pill-amber shrink-0">Step 5 ⚡</span>
+          <div>
+            <strong class="text-slate-100">提交前 <code class="inline">sync-docs</code> skill 自动触发</strong>
+            <p class="text-sm text-slate-400 mt-1">"刚改了 hooks/use*Update*.ts，docs/更新方案设计.md 第 4 节提到的旧流程是否要更新？" — 我顺手补一段。<strong class="text-amber-300">docs 不会腐化。</strong></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card rounded-xl p-4">
+        <div class="flex items-start gap-3">
+          <span class="pill pill-green shrink-0">Step 6</span>
+          <div>
+            <strong class="text-slate-100"><code class="inline">/commit</code> 标准化提交</strong>
+            <p class="text-sm text-slate-400 mt-1">敲一个 <code class="inline">/commit</code>，Claude 看 diff、起 commit message、提交。格式跟团队约定一致。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card rounded-xl p-4">
+        <div class="flex items-start gap-3">
+          <span class="pill pill-green shrink-0">Step 7</span>
+          <div>
+            <strong class="text-slate-100">QA 测试用例反向验证</strong>
+            <p class="text-sm text-slate-400 mt-1">把 QA 写的 5 条测试用例贴进对话，让 Claude <strong class="text-emerald-300">逐条评估"代码是否覆盖了这个 case"</strong>。它指出第 3 条没考虑：弱网下静默安装失败要回滚到确认弹窗。补 fix。</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="quote-block text-slate-200 mt-5">
+      <strong class="text-indigo-300">回头看这次需求做了什么沉淀：</strong>
+      <ul class="mt-2 space-y-1 text-sm text-slate-300 list-disc list-inside">
+        <li><code class="inline">docs/更新方案设计.md</code> 补了 forceUpdate 一节</li>
+        <li><code class="inline">update-flow</code> skill 描述里加了一条"forceUpdate 字段下的弱网回滚要测"</li>
+        <li><code class="inline">CLAUDE.md</code> 不需要动（项目宪法级未变）</li>
+      </ul>
+      <p class="text-sm text-slate-400 mt-3">下一个人接到类似需求，会话起点已经包含这次的全部经验。</p>
+    </div>
+  </section>
+
+  <!-- §6 复利 -->
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">六、为什么"沉淀"是杠杆——线性 vs 复利</h2>
+    <p class="text-slate-400 text-sm mb-6">单次任务两种方式可能差不多。差距在第 5 次、第 10 次、第 50 次。</p>
+
+    <div class="grid md:grid-cols-2 gap-5">
+
+      <div class="col-old">
+        <div class="col-head-old mb-3">📜 传统：每次会话从零</div>
+        <div class="text-sm text-slate-400 mb-4">每次起点都是 0 分，做到 60 分；任务一结束又归零。下一个人 / 下一次会话<strong>没有继承</strong>。</div>
+        <div class="space-y-2">
+          <div class="compound-row"><span class="compound-label">第 1 次</span><div class="compound-bar" style="width:55%;background:linear-gradient(90deg,#475569,#64748b);">60 分</div></div>
+          <div class="compound-row"><span class="compound-label">第 5 次</span><div class="compound-bar" style="width:55%;background:linear-gradient(90deg,#475569,#64748b);">60 分</div></div>
+          <div class="compound-row"><span class="compound-label">第 10 次</span><div class="compound-bar" style="width:55%;background:linear-gradient(90deg,#475569,#64748b);">60 分</div></div>
+          <div class="compound-row"><span class="compound-label">第 50 次</span><div class="compound-bar" style="width:55%;background:linear-gradient(90deg,#475569,#64748b);">60 分</div></div>
+        </div>
+      </div>
+
+      <div class="col-new">
+        <div class="col-head-new mb-3">🤖 AI 协作：每次都把成果留下</div>
+        <div class="text-sm text-slate-400 mb-4">第 1 次单看不见得快，但每次都在仓库里<strong class="text-indigo-300">留下可继承资产</strong>。第 N 次的起点是前 N-1 次的总和。</div>
+        <div class="space-y-2">
+          <div class="compound-row"><span class="compound-label">第 1 次</span><div class="compound-bar" style="width:50%;background:linear-gradient(90deg,#6366f1,#8b5cf6);">55 分</div></div>
+          <div class="compound-row"><span class="compound-label">第 5 次</span><div class="compound-bar" style="width:65%;background:linear-gradient(90deg,#6366f1,#8b5cf6);">75 分</div></div>
+          <div class="compound-row"><span class="compound-label">第 10 次</span><div class="compound-bar" style="width:78%;background:linear-gradient(90deg,#6366f1,#8b5cf6);">85 分</div></div>
+          <div class="compound-row"><span class="compound-label">第 50 次</span><div class="compound-bar" style="width:90%;background:linear-gradient(90deg,#a78bfa,#ec4899);">95 分</div></div>
+        </div>
+      </div>
+
+    </div>
+
+    <p class="text-slate-400 text-sm mt-5"><strong class="text-amber-300">这就是为什么"花时间养 AI"值得做。</strong>不是因为某次会话神奇地省 30 分钟，而是因为这条曲线<strong>每个团队成员都在享受复利</strong>。<span class="text-slate-500">底层为什么是这样——上下文衰减的物理原因详见 <a href="context-management.html" class="text-indigo-300 underline">#05 为什么 Claude 会变笨</a>。</span></p>
+  </section>
+
+  <!-- §7 落地建议 -->
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">七、给团队的落地建议</h2>
+    <p class="text-slate-400 text-sm mb-5">如果想在你的项目复制这套——这是 watch-expo 半年里踩出来的几条经验：</p>
+
+    <ul class="space-y-3 text-slate-300 leading-relaxed">
+      <li class="flex gap-3"><span class="text-emerald-300 font-bold shrink-0">①</span><div><strong>不要等"沉淀完美"再开始。</strong>第一周可能只有 CLAUDE.md 一份，正常。重要的是<strong class="text-emerald-300">养成"每次任务结束问一下：这次有什么应该写下来"</strong>的习惯。</div></li>
+      <li class="flex gap-3"><span class="text-emerald-300 font-bold shrink-0">②</span><div><strong>让 Claude 自己提示沉淀点。</strong>结束任务时可以直接问："这次改动，docs 哪几份可能要更新？要不要从中提炼一个 skill？" Claude 通常能识别出可以固化的模式。</div></li>
+      <li class="flex gap-3"><span class="text-emerald-300 font-bold shrink-0">③</span><div><strong>docs 不写完美，写到"对得上代码"就行。</strong>过期的 docs 比没 docs 更糟。所以才需要 <code class="inline">sync-docs</code> 这种 skill 定期检查。</div></li>
+      <li class="flex gap-3"><span class="text-emerald-300 font-bold shrink-0">④</span><div><strong>高风险模块优先做 agent / skill。</strong>watch-expo 把 launcher-bridge 和 RTM 这两个最容易出事的链路做了 reviewer agent，因为这俩出 bug 代价大、模式重复。</div></li>
+      <li class="flex gap-3"><span class="text-emerald-300 font-bold shrink-0">⑤</span><div><strong>提交流程标准化能省 50% 心智。</strong><code class="inline">/commit</code> 和 <code class="inline">/review-local</code> 看着简单，但每天用 5 次以上，累积价值很大。</div></li>
+      <li class="flex gap-3"><span class="text-emerald-300 font-bold shrink-0">⑥</span><div><strong>团队 review .claude/ 和 docs/。</strong>定期看一眼这些资产，删掉过期的、改掉错的。这部分以前没人管，现在它们和代码一样重要。</div></li>
+    </ul>
+  </section>
+
+  <!-- §8 五步落地法 + 4 个坑（合并自原 #10）-->
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">八、五步落地法 · 把这套搬到你的项目</h2>
+    <p class="text-slate-400 text-sm mb-5">前面 §7 是经验心法，下面这五步是<strong class="text-slate-300">按顺序的操作动作</strong>——任何技术栈都能套：</p>
+
+    <div class="grid md:grid-cols-2 gap-4 mb-6">
+      <div class="card rounded-xl p-4" style="background:rgba(99,102,241,0.05);border-color:rgba(99,102,241,0.2);">
+        <div class="text-indigo-300 text-sm font-semibold mb-1">Step 1 · CLAUDE.md 打底</div>
+        <p class="text-xs text-slate-300 leading-relaxed">用 <code class="inline">/init</code> 起步 + 团队 review。花的时间最少、后面所有环节都受益。</p>
+      </div>
+      <div class="card rounded-xl p-4" style="background:rgba(99,102,241,0.05);border-color:rgba(99,102,241,0.2);">
+        <div class="text-indigo-300 text-sm font-semibold mb-1">Step 2 · 形成 Skill 库</div>
+        <p class="text-xs text-slate-300 leading-relaxed">把团队反复做的流程（发版、排查崩溃、值班巡检）写成 skill。任何"每周都要做一次"的事都值得 skill 化。</p>
+      </div>
+      <div class="card rounded-xl p-4" style="background:rgba(99,102,241,0.05);border-color:rgba(99,102,241,0.2);">
+        <div class="text-indigo-300 text-sm font-semibold mb-1">Step 3 · 定制 Subagent</div>
+        <p class="text-xs text-slate-300 leading-relaxed">针对项目独有的复杂任务定制 subagent。例如 watch-expo 的"硬件桥接审查员"——详见 <a href="custom-subagent-case.html" class="text-emerald-300 hover:underline">#08 实战案例</a>。</p>
+      </div>
+      <div class="card rounded-xl p-4" style="background:rgba(99,102,241,0.05);border-color:rgba(99,102,241,0.2);">
+        <div class="text-indigo-300 text-sm font-semibold mb-1">Step 4 · 配 MCP Server</div>
+        <p class="text-xs text-slate-300 leading-relaxed">把项目用的外部系统（GitLab、context7、Drive 等）通过 MCP 接入——详见 <a href="mcp-server.html" class="text-purple-300 hover:underline">#06</a>。</p>
+      </div>
+      <div class="card rounded-xl p-4 md:col-span-2" style="background:rgba(99,102,241,0.05);border-color:rgba(99,102,241,0.2);">
+        <div class="text-indigo-300 text-sm font-semibold mb-1">Step 5 · Plan Mode 推进重大任务</div>
+        <p class="text-xs text-slate-300 leading-relaxed">跨多文件 / 高风险 / 设计性的工作，先 Plan Mode 出方案、人工确认，再执行。一次完整端到端示范见 <a href="superpowers-workflow-practice.html" class="text-amber-300 hover:underline">#09 Superpowers 工作流实战</a>。</p>
+      </div>
+    </div>
+
+    <h3 class="text-lg font-bold mt-6 mb-3 text-slate-100">踩过的坑（诚实说）</h3>
+    <ul class="text-slate-300 space-y-2 leading-relaxed text-sm">
+      <li><span class="pill pill-red text-xs">想一次吃太多</span>&nbsp;&nbsp;开始时让 Claude 一次解决大问题，上下文爆炸、产出失焦。后来改成切小任务、多会话。</li>
+      <li><span class="pill pill-red text-xs">CLAUDE.md 太抽象</span>&nbsp;&nbsp;写"代码要可维护"这种废话，Claude 命中不到。后来改成"避坑清单 + 具体例子"。</li>
+      <li><span class="pill pill-red text-xs">Subagent 边界没设计好</span>&nbsp;&nbsp;两个 subagent 任务重叠，做了重复工作。后来明确分工。</li>
+      <li><span class="pill pill-red text-xs">没用 Plan Mode</span>&nbsp;&nbsp;直接动手改代码，方向错了回滚成本高。现在凡是涉及多文件就强制 Plan Mode。</li>
+    </ul>
+
+    <div class="quote-block mt-5 text-slate-300 text-sm">
+      <strong class="text-amber-300">关键是顺序：</strong>先记忆（CLAUDE.md）→ 再扩展（MCP）→ 再委派（subagent / skill）→ 再用 Plan Mode 兜重大任务。跳过任何一步都让后面的能力打折扣。
+    </div>
+  </section>
+
+  <!-- §9 一句话总结 -->
+  <section class="card rounded-2xl p-8">
+    <h2 class="text-2xl font-bold mb-4 text-slate-100">九、一句话总结</h2>
+    <div class="quote-block text-slate-200 text-lg leading-relaxed">
+      传统开发，价值留在<strong class="text-indigo-300">代码</strong>里；<br/>
+      AI 协作开发，价值留在<strong class="text-indigo-300">代码 + 让 AI 持续懂代码的那一套资产</strong>里。<br/>
+      <span class="text-slate-400 text-base mt-2 inline-block">watch-expo 这半年押的就是后者。</span>
+    </div>
+  </section>
+
+</main>
+
+<footer class="max-w-6xl mx-auto px-6 pb-16 border-t border-white/5 pt-8 mt-8">
+  <div class="flex justify-end items-center text-sm">
+    <a href="why-cli.html" class="text-slate-400 hover:text-indigo-300">下一篇：02 · 为什么选 Claude Code CLI →</a>
+  </div>
+</footer>
+
+</body>
+</html>
